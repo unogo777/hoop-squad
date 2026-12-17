@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x2=".5" y2="1">
+      <stop stop-color="#4141b5"/><stop offset="1" stop-color="#191648"/>
+    </linearGradient>
+    <radialGradient id="ball" cx=".3" cy=".22" r=".8">
+      <stop stop-color="#ffdb49"/><stop offset=".57" stop-color="#ff881b"/>
+      <stop offset="1" stop-color="#f45112"/>
+    </radialGradient>
+    <path id="star" d="M0-40 9-10 37 0 9 10 0 40-9 10-37 0-9-10Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H512V512H0Z"/>
+  <g transform="rotate(-16 256 256)">
+    <path fill="#6865e9" d="M0 138h212v53H0zM0 223h191v18H0zM0 314h196v47H0z"/>
+    <path fill="#ffe031" d="M14 149h212v30zM21 327h161v16z"/>
+  </g>
+  <circle fill="#0e1038" cx="256" cy="272" r="203"/>
+  <circle fill="#fff6ca" cx="256" cy="256" r="200"/>
+  <circle fill="url(#ball)" cx="256" cy="256" r="181"/>
+  <path fill="#ffed8c" d="M91 231A166 166 0 0 1 274 89Q135 114 91 231Z"/>
+  <path fill="#cd292d" d="M131 378Q337 466 424 217A173 173 0 0 1 131 378Z"/>
+  <g stroke="#25133d" fill="none" stroke-width="19">
+    <g transform="rotate(-31 256 256)">
+      <path d="M75 256Q208 228 437 256M256 75Q222 212 256 437"/>
+      <path d="M126 130Q270 228 126 382M386 130Q221 228 386 382"/>
+    </g>
+    <circle cx="256" cy="256" r="181"/>
+  </g>
+  <use href="#star" x="425" y="95" fill="#ffdf32"/>
+  <use href="#star" transform="translate(86 413) scale(.65)" fill="#fff"/>
+</svg>

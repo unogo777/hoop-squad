@@ -1,0 +1,16 @@
+{
+  "name": "Hoop Squad",
+  "short_name": "Hoop Squad",
+  "description": "Shoot baskets, set up your teammates and learn the rules together.",
+  "lang": "en-AU",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#191648",
+  "theme_color": "#191648",
+  "icons": [
+    {"src": "assets/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
