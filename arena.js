@@ -216,6 +216,30 @@ window.createArena = function(canvas,park,targets,choose) {
     }
     return pts;
   }
+  // Players often crowd the rim for a possible rebound. Give everyone room
+  // to react after a make without changing any positions in the simulation.
+  function scoringSpace(p,k){
+    const start=p.map(({x,y})=>({x,y}));
+    const floor=live?.918:.787,edge=w*(full?.17:.094);
+    for(let pass=0;pass<16;pass++){
+      for(let i=0;i<p.length;i++)for(let j=0;j<i;j++){
+        const a=p[i],b=p[j],size=(a.h+b.h)*.5;
+        const x=(a.x-b.x)||.01,y=(a.y-b.y)*.68;
+        const d=Math.hypot(x,y),push=Math.max(0,.86*size-d)*.51/d;
+        a.x+=x*push;b.x-=x*push;
+        a.y+=y*push/.68;b.y-=y*push/.68;
+      }
+      for(const a of p){
+        a.x=Math.max(edge,Math.min(w-edge,a.x));
+        a.y=Math.min(h*floor,Math.max(h*(live?.268:.22)+a.h*1.17,a.y));
+      }
+    }
+    const t=reduced?1:1-(1-clamp(k*2.7))**3;
+    p.forEach((a,i)=>{
+      a.x=mix(start[i].x,a.x,t);
+      a.y=mix(start[i].y,a.y,t);
+    });
+  }
   // Keep tactical buttons close to their floor positions without covering a
   // face, a name or a neighbouring choice. Solve only when the board changes.
   function floorSpot(o,s,p,placed){
@@ -329,8 +353,8 @@ window.createArena = function(canvas,park,targets,choose) {
       if(s.phase==='gather'&&i===s.rebounder){
         face=dir;role='rebound';progress=ratio;
       }
-      if(s.phase==='basket'&&!defender){
-        role='cheer';progress=clamp(ratio*1.6);
+      if(s.phase==='basket'){
+        role=defender?'sad':'cheer';progress=ratio;
       }
     }
     return {face,pose:role,progress};
@@ -638,8 +662,8 @@ window.createArena = function(canvas,park,targets,choose) {
       }
     }else if(s.phase==='gather'&&i===s.rebounder){
       pose='rebound';progress=k;face=rim.x>p[i].x?1:-1;
-    }else if(s.phase==='basket'&&!defender){
-      pose='cheer';progress=clamp(k*1.42);
+    }else if(s.phase==='basket'){
+      pose=defender?'sad':'cheer';progress=k;
     }
     if(pose==='drive'||pose==='dribble')progress=clamp(s.bouncePhase??0);
     return {face,pose,progress,still:pose==='call'&&!running};
@@ -791,11 +815,14 @@ window.createArena = function(canvas,park,targets,choose) {
     const court=steps&&coinPlay(s)?s.p.map((_,i)=>({
       x:i<s.n?.246-(i%3===1?.064:0):.754+(i%3===1?.064:0),y:.19+(i%3)*.31
     })):s.p;
-    const p=points(court),order=p.map((_,i)=>i).sort((a,b)=>p[a].y-p[b].y);
+    const p=points(court),scored=s.phase==='basket';
+    if(scored)scoringSpace(p,k);
+    const order=p.map((_,i)=>i).sort((a,b)=>p[a].y-p[b].y);
     players=p;
     c.drawImage(bg,0,0,w,h);
     if(steps)markCourt(s,rim);
     for(const r of baseRims){paintRim(c,r,r===rim?dip:0,false);paintRim(c,r,0,true)}
+    if(scored)celebrate(rim,k);
     const guide=s.guide&&guideSpot(s,p);
     stepGuide=steps?guide:null;
     const free=i=>i!==s.user&&i===s.hintKid&&!s.red&&['play','ready','inbound'].includes(s.phase);
@@ -803,7 +830,7 @@ window.createArena = function(canvas,park,targets,choose) {
       steps&&(s.phase==='inbound'||s.phase==='free')||
       s.phase==='pass'&&k<(s.motion.release??.19)||s.phase==='shot'&&k<.3245;
     const carrier=carrying?s.owner:steps&&checkPlay(s)&&k<.22?s.checker:-1;
-    const assignment=s.locked&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
+    const assignment=!scored&&s.locked&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
     const open=s.passReady&&s.locked&&!s.red&&s.user!==s.owner&&['ready','play'].includes(s.phase);
     const hands=[],roles=[];
     for(const i of order){
@@ -860,14 +887,14 @@ window.createArena = function(canvas,park,targets,choose) {
       if(jumpers)jumpBall(s,p,hands,k);
       else if(steps&&checkPlay(s))checkBall(s,p,hands,k);
       else if(!['end','loose','violation','quarter'].includes(s.phase))drawBall(s,p,hands,roles,rim,k);
-      if(s.phase==='shot'&&k>.94||s.phase==='basket')paintRim(c,rim,dip,true);
-      if(s.phase==='basket')celebrate(rim,k);
+      if(s.phase==='shot'&&k>.94||scored&&k<.285)paintRim(c,rim,dip,true);
     }
     if(!steps)paintBall();
     // The player, their matchup and the ball handler get first choice.
     const priority=i=>i===s.user?0:i===assignment?1:i===carrier?2:i<s.n?3:4;
     for(const i of order.sort((a,b)=>priority(a)-priority(b))){
       const a=p[i],me=i===s.user,handler=i===carrier&&!me,away=i>=s.n;
+      if(scored&&!me&&i!==s.owner)continue;
       const shield=i===assignment,name=me?'YOU':s.names[i];
       const spot=jumpers?.includes(i)?{x:a.x,y:a.y+a.h*.21}:
         labelSpot(p,i,me,me||handler||shield,guide,p[carrier],hands[carrier],tagWidth(name,handler,shield));
@@ -887,7 +914,7 @@ window.createArena = function(canvas,park,targets,choose) {
     if(steps)paintBall();
     const a=p[s.user],r=Math.max(7,a.h*.089);
     if(jumpers?.includes(s.user))return;
-    const rise=roles[s.user].pose==='shoot'||roles[s.user].pose==='rebound'?1.19:1.07;
+    const rise=['shoot','rebound','cheer'].includes(roles[s.user].pose)?1.19:1.07;
     const y=a.y-a.h*rise-(reduced?0:Math.sin(s.t*5)*r*.17);
     c.beginPath();c.moveTo(a.x-r,y-r);c.lineTo(a.x+r,y-r);c.lineTo(a.x,y+.17*r);
     c.closePath();c.fillStyle=gold;c.fill();c.strokeStyle=ink;c.lineWidth=Math.max(2,unit*2.8);c.stroke();
@@ -909,7 +936,9 @@ window.createArena = function(canvas,park,targets,choose) {
     const k=s.motion?clamp(s.age/s.motion.duration):0;
     const dip=s.phase==='basket'?Math.sin(Math.PI*clamp(k*4)):0;
     for(const a of rims){paintRim(c,a,a===rim?dip:0,false);paintRim(c,a,0,true)}
-    const p=points(s.p),order=p.map((_,i)=>i).sort((a,b)=>p[a].y-p[b].y);
+    const p=points(s.p);
+    if(s.phase==='basket'){scoringSpace(p,k);celebrate(rim,k)}
+    const order=p.map((_,i)=>i).sort((a,b)=>p[a].y-p[b].y);
     const coords=spots(s,p);
     touchTargets(s,coords);
     const roles=[],hands=[];
@@ -939,8 +968,7 @@ window.createArena = function(canvas,park,targets,choose) {
       hands[i]=drawKid(c,{...p[i],id:ids[i<s.n?i:i-s.n+5],t:s.t,reduced,...roles[i]});
     }
     drawBall(s,p,hands,roles,rim,k);
-    if(s.phase==='shot'&&k>.94||s.phase==='basket')paintRim(c,rim,dip,true);
-    if(s.phase==='basket')celebrate(rim,k);
+    if(s.phase==='shot'&&k>.94||s.phase==='basket'&&k<.285)paintRim(c,rim,dip,true);
     if(read){
       const size=typeSize();
       for(const i of order){

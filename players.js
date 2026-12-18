@@ -246,10 +246,27 @@
       path("M-39 42L-24 35L-29 41L-23 40L-35 48L-32 42Z",s.light);
     }
   }
-  function eye(x,y,far,shut,happy,up,lash) {
+  function eye(x,y,far,shut,happy,up,lash,mood) {
     c.save(); c.translate(x,y); c.scale(far?.78:1,1);
+    if (mood==="sad") {
+      // Raised inner brows, looking down. Keep the highlights visible
+      // even at the smallest full-court player size.
+      if (shut) {
+        path("M-8 0Q0 7 8 0",null,4);
+      } else {
+        oval(0,1,9,9.5,white,2.7);
+        oval(1,4,6.6,7.5,ink);
+        oval(-1,1,2.65,2.65,white);
+        path(far?"M-8 -6Q-3 -10 9 -4":"M-9 -4Q3 -10 8 -6",null,3);
+        if (lash) line(ink,3,far?7:-7,-5,far?11:-11,-8);
+      }
+      path(far?"M-8 -18Q-3 -12 8 -11":"M-9 -11Q2 -11 8 -18",null,4.4);
+      c.restore();
+      return;
+    }
     if (shut) {
-      path("M-8 1Q1 -8 8 0",null,4);
+      if (mood==="cheer") path("M-9 2Q0 -10 9 2",null,4.9);
+      else path("M-8 1Q1 -8 8 0",null,4);
     } else {
       oval(0,0,9,11,white,2.6);
       oval(2.7,-up,6.3,9,ink);
@@ -263,7 +280,7 @@
     path(happy?"M-8 -15Q-2 -19 6 -16":far?"M-7 -14L6 -17":"M-9 -17L6 -14",null,3.8);
     c.restore();
   }
-  function head(i,s,shut,happy,up) {
+  function head(i,s,shut,happy,up,mood) {
     if (i===1) { c.translate(1,9); c.scale(.92,.91); }
     behindHair(i,s);
     path("M-30 45Q-31 15 1 17Q41 12 40 49Q40 57 42 62C46 77 29 88 10 89Q-22 90 -28 68Q-47 69 -44 53Q-42 45 -30 50Z",s.skin,4);
@@ -277,19 +294,38 @@
     }
     hair(i,s);
     const lashes=i===1||i===4||i===5||i===8;
-    eye(0,55,false,shut,happy,up,lashes);
-    eye(28,53,true,shut,happy,up,lashes);
+    eye(0,55,false,shut,happy,up,lashes,mood);
+    eye(28,53,true,shut,happy,up,lashes,mood);
     if (i===6) {
       path("M-27 45L-13 48M12 49L18 48M-13 44L12 43L11 57Q11 67 0 67Q-13 68 -13 55ZM18 43L39 42L39 54Q39 65 28 65Q18 65 18 55Z",null,4.6);
       path("M-27 45L-13 48M12 49L18 48M-12 44L11 43M19 43L38 42",null,2.2,s.hi);
     }
     path("M16 59Q21 61 17 63",null,2.5,s.shadow);
-    if (happy) {
+    if (mood==="sad") {
+      path("M3 77Q13 66 25 75",null,4.5);
+    } else if (mood==="cheer") {
+      path("M-3 68Q13 71 29 65Q27 83 14 83Q2 84 -3 68Z",ink,2.8);
+      path("M0 69Q14 72 27 67L25 72Q14 76 2 73Z",white);
+      path("M5 79Q14 73 23 78Q14 86 5 79Z","#ff7270");
+    } else if (happy) {
       path("M1 69Q16 70 26 66Q24 82 13 82Q5 82 1 69Z",ink,2.5);
       path("M3 69Q15 71 24 67L22 72Q15 74 6 73Z",white);
       path("M8 78Q15 74 20 78Q15 83 8 78Z","#ff6d72");
     } else {
       path("M5 70Q15 73 24 68Q20 77 13 76Q9 76 5 70Z",white,2.5);
+    }
+  }
+
+  // A fist pump, open palms, bent elbows, a wave or both fists overhead.
+  // Each three- or five-player lineup has a mix of celebrations.
+  const celebrations=[0,1,2,1,2,3,4,0,4,3];
+  function cheerArms(style,beat) {
+    switch(style){
+      case 0:return [[46,71,55,37-12*beat,false,.2],[-55,96,-56,69-8*beat,false,-.18]];
+      case 1:return [[49,77,63,45-7*beat,true,.48],[-48,76,-61,45+7*beat,true,-.54]];
+      case 2:return [[52,99,61,66-10*beat,false,.28],[-53,99,-57,66-10*beat,false,-.22]];
+      case 3:return [[50,83,64,52,false,.33],[-46,73,-59+7*beat,37,true,-.22+.35*beat]];
+      default:return [[45,68,53,32-7*beat,false,.16],[-45,68,-53,32-7*beat,false,-.18]];
     }
   }
 
@@ -304,7 +340,8 @@
     const s=team[id], phase=t*4.5+id*1.79, wave=reduced?0:Math.sin(phase);
     const p=Math.max(0,Math.min(1,progress));
     const shot=pose==="shoot", pass=pose==="pass", defend=pose==="defend", ready=pose==="ready";
-    const cheer=pose==="cheer", dribble=pose==="dribble", catching=pose==="catch";
+    const cheer=pose==="cheer", sad=pose==="sad", dribble=pose==="dribble", catching=pose==="catch";
+    const style=celebrations[id];
     const call=pose==="call", deny=pose==="deny", boxout=pose==="boxout";
     const pivot=pose==="pivot", slide=pose==="slide";
     const drive=pose==="drive", running=drive||pose==="run"||(call&&!still);
@@ -316,8 +353,9 @@
     const reach=catching?1-ease(0,.86,p):0;
     const go=ease(.23,.55,p), wind=ease(0,.23,p)-go;
     const follow=ease(.55,.75,p);
-    const jump=shot?ease(.25,.57,p)-ease(.57,.95,p):cheer||contest||rebound?Math.sin(p*Math.PI):0;
-    const lift=(reduced?5:shot?21:28)*jump;
+    const hop=cheer&&!reduced?Math.max(0,Math.min(1,(p-.03*style)/.81)):0;
+    const jump=cheer?4*hop*(1-hop):shot?ease(.25,.57,p)-ease(.57,.95,p):contest||rebound?Math.sin(p*Math.PI):0;
+    const lift=(reduced?5:shot?21:cheer&&style===2?17:28)*jump;
     const sway=defend?wave*9:ready?wave*4:wave*1.8;
     const dip=defend?8:dribble?5:shot||pass?8*wind:ready?3:0;
     let bx=sway+(shot?-5*go:pass?6*go:dribble?5:running?4:7*reach);
@@ -326,7 +364,15 @@
     let stride=defend?12:ready?6:dribble?7:-4*jump;
     const step=defend?wave*6:0;
     const shuffle=slide&&!reduced?Math.sin(t*10+id*1.79):0;
-    if (call) {
+    // Keep both feet planted as the shoulders drop and the chin follows.
+    // Reduced motion holds a complete, still reaction for either team.
+    const slump=sad?(reduced?1:.48+.52*ease(.02,.41,p)-.27*ease(.68,1,p)):0;
+    if (sad) {
+      by+=9*slump;bx+=3*slump;tilt=.09+.14*slump;stride=3;
+    } else if (cheer) {
+      tilt=(style===3?.06:-.10)-jump*.054;
+      stride+=3;
+    } else if (call) {
       tilt=-.075;
     } else if (deny) {
       bx+=9+wave*3;by+=6;tilt=.12;stride=14;
@@ -399,16 +445,18 @@
       ballX=60; ballY=124+wave*3+12*pushDown;
       far=[42,105+6*pushDown,ballX-2,ballY-16,true,1.88+.27*pushDown];
       near=[-45,116,-31,130,false,-.35];
-    } else if (defend || ready || cheer) {
+    } else if (cheer) {
+      [far,near]=cheerArms(style,reduced?.44:Math.sin(phase*2.3));
+    } else if (sad) {
+      far=style===2?[45,118,29,138,false,-.3]:[33,121,39,139+3*slump,true,2.89];
+      near=style===1||style===4?[-44,121,-29,137,false,.55]:[-34,122,-39,140+2*slump,true,-2.98];
+    } else if (defend || ready) {
       if (defend) {
         far=[51,91+wave*5,65,69+wave*9,true,.45];
         near=[-51,91-wave*5,-64,67-wave*9,true,-.55];
-      } else if (ready) {
+      } else {
         far=[45,111,56,86+wave*4,true,.4];
         near=[-42,117,-51,99-wave*4,true,-.35];
-      } else {
-        far=[50,76,56,47+wave*6,false,.3];
-        near=[-48,80,-55,50-wave*6,false,-.4];
       }
     } else if (shot || pass || catching || pose==="hold") {
       const throwUp=shot?go:0, push=pass?go:reach;
@@ -420,15 +468,16 @@
     }
     // Turn the body away on a pivot. Eyes stay up to find the next pass.
     if (pivot) c.scale(-1,1);
-    arm(s,20,99,...far,false);
+    arm(s,20,99+slump*4,...far,false);
     jersey(s,pivot?-face:face,number);
     c.save();
     if (pivot) c.scale(-1,1);
-    c.translate(shot?-4*go:-4*high,78); c.rotate(tilt+wave*.022); c.translate(0,-78);
+    c.translate(shot?-4*go:-4*high,78+slump*5); c.rotate(tilt+wave*.022); c.translate(0,-78);
     const blink=!reduced && (t+id*1.427)%3.81<.10;
-    head(id,s,blink||cheer,cheer||ready||call||pose==="idle",shot?2*go:contest||boxout?2:2*high);
+    const squeezed=cheer?(style===0||style===2||style===3):sad&&style===2;
+    head(id,s,blink||squeezed,cheer||ready||call||pose==="idle",shot?2*go:contest||boxout?2:2*high,pose);
     c.restore();
-    arm(s,-21+turnShoulder,99,...near,true);
+    arm(s,-21+turnShoulder,99+slump*4,...near,true);
     c.restore();
     return {x:x+face*(bx+(pivot?-ballX:ballX))*h/200,y:y+(by+ballY-200)*h/200};
   };

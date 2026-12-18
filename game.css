@@ -86,12 +86,18 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
 #card .readPrompt{font:.95rem Lilita,sans-serif;color:#c5d5ff;min-height:44px}
 .brand{gap:calc(1.46 * var(--unit))}
 #play{font-size:calc(3.58 * var(--unit));height:1.71em;padding:.22em .2em;width:86%}
-.modes .btn{font-size:calc(1.6 * var(--unit));width:48%;min-height:0;padding:.27em .2em .54em;gap:.04em;flex-direction:column;overflow:hidden}
+.modes>div{width:48.2%;display:flex;flex-direction:column;gap:max(6px,calc(.65 * var(--unit)))}
+.modes .btn{font-size:calc(1.6 * var(--unit));width:100%;min-height:44px;padding:.27em .2em .54em;gap:.04em;flex-direction:column;overflow:hidden}
 .modes strong{font:2.45em/.99 Bangers,sans-serif;letter-spacing:.05em;filter:drop-shadow(0 .04em #0e193d)}
 .modes span{position:relative}
 .modes button:before{content:"";position:absolute;width:100%;height:150%;left:-33%;top:-10%;border-radius:50%;border:.2em solid #ffffff17;box-shadow:0 0 0 .64em #ffffff0c}
 #three{background:linear-gradient(#13c8d6,#0273ad 85%);box-shadow:inset 0 .15em #71f6ff,inset 0 -.2em #024f95,0 .18em var(--ink),0 .26em .35em #10103143}
 #five{background:linear-gradient(#a563fb,#6b3ac8 85%);box-shadow:inset 0 .15em #dc9dff,inset 0 -.2em #45269a,0 .18em var(--ink),0 .26em .35em #10103143}
+.modes .freeMatch{flex-direction:row;gap:.35em;padding:.42em .2em .6em;border-radius:.68em}
+.freeMatch .icon{width:1.13em;height:1.13em}
+#threeFree{background:linear-gradient(#0988b7,#045285 85%);box-shadow:inset 0 .13em #41d6ef,inset 0 -.18em #04346c,0 .18em var(--ink)}
+#fiveFree{background:linear-gradient(#8050d3,#4a289b 85%);box-shadow:inset 0 .13em #c38bff,inset 0 -.18em #311c70,0 .18em var(--ink)}
+.modes .hasSave:after{content:"";position:absolute;right:.36em;top:.37em;border:.34em solid transparent;border-left:.5em solid var(--yellow);border-right:0;filter:drop-shadow(0 .08em #17143c)}
 #arena,#targets,#scoreboard,#action,.duel #court,.duel #hits,.duel .topLeft,.duel #shoot{display:none}
 .duel #arena{display:block;position:absolute;inset:0;width:100%;height:100%}
 .duel #targets{display:block;position:absolute;inset:0;pointer-events:none}
@@ -106,6 +112,7 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
 #action:disabled{filter:saturate(.6);opacity:.87}
 #action.guide{color:white;text-shadow:0 .06em #091339;background:linear-gradient(#2c8aff,#354bd1);box-shadow:inset 0 .08em #69dfff,inset 0 -.12em #2433a7,0 .09em #111337}
 .duel #banner{top:26%;font-size:min(8.4vmin,90px)}
+.duel[data-step="basket"] #banner{top:16%;font-size:min(6.5vmin,78px)}
 .duel #label{color:#6af4ff}
 #matchTools{display:none}
 .duel #matchTools{position:absolute;display:flex;gap:.5rem;top:var(--top);right:calc(var(--side) + clamp(90px,15.4vmin,164px) + 1.2rem)}
@@ -139,7 +146,7 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
  .teams span{font-size:.92rem;padding:.18rem .65rem}
 }
 @media(max-height:520px) and (orientation:landscape){
- .modes .btn{font-size:max(12px,calc(1.64 * var(--unit)));flex-direction:row;gap:.4em}
+ .modes .btn{font-size:clamp(10px,calc(1.64 * var(--unit)),13px);flex-direction:row;gap:.35em;min-height:36px}
  .modes strong{font-size:1.7em}
  .duel #action{font-size:5.7vh}
 }

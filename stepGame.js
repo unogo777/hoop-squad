@@ -610,7 +610,9 @@ window.createStepGame=function(n,id,saved,play,random,short){
       const assist=!shot.free&&help()&&s.passer===id;
       if(assist)s.personal.assists++;
       s.banner=assist?'Your assist! +'+shot.value:side()+' +'+shot.value;
-      play('swish');play('score');startMotion('basket',.92);
+      say(side()+' scores!',s.red?'Take a breath. Stick together!':
+        assist?'Your pass helped '+s.names[s.owner]+' score!':own()?'You scored for your team!':'High five, '+s.names[s.owner]+'!');
+      play('swish');play('score');startMotion('basket',1.5);
     }else{play('rim');settleShot()}
   }
   function settleShot(){

@@ -20,6 +20,7 @@
 <symbol id="i-sound" viewBox="0 0 32 32"><path fill="currentColor" d="M3 11h6l8-7q2-1 2 1v22q0 2-2 1l-8-7H3Q1 21 1 19v-6q0-2 2-2Z"/><path d="M23 11q5 5 0 10m4-15q9 10 0 20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
 <symbol id="i-muted" viewBox="0 0 32 32"><path fill="currentColor" d="M3 11h6l8-7q2-1 2 1v22q0 2-2 1l-8-7H3Q1 21 1 19v-6q0-2 2-2Z"/><path d="M23 12l7 8m0-8-7 8" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/></symbol>
 <symbol id="i-play" viewBox="0 0 32 32"><path d="M5 5Q5 0 10 3L29 14Q32 16 29 18L10 29Q5 32 5 27Z" fill="currentColor"/></symbol>
+<symbol id="i-stick" viewBox="0 0 32 32"><path fill="currentColor" d="M5 20h22l4 5v4H1v-4z"/><path d="M16 23 13 9" stroke="#111540" stroke-width="8" stroke-linecap="round"/><path d="M16 22 13 9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="13" cy="8" r="7" fill="currentColor"/></symbol>
 <symbol id="i-star" viewBox="0 0 32 32"><path d="M16 2l4.4 9 10 1.4-7.2 7 1.7 10-8.9-4.8-9 4.8 1.8-10-7.2-7 10-1.4Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-pause" viewBox="0 0 32 32"><path fill="currentColor" d="M5 4h8v24H5zM19 4h8v24h-8z"/></symbol>
 <symbol id="i-close" viewBox="0 0 32 32"><path stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M7 7l18 18M7 25L25 7"/></symbol>
@@ -33,8 +34,14 @@
     <h1><img src="assets/title.svg" alt="Hoop Squad"></h1>
     <button id="play" class="btn primary"><svg class="icon"><use href="#i-play"/></svg><span>Play drills</span></button>
     <div class="subbuttons modes">
-      <button id="three" class="btn"><strong>3v3</strong><span>Half court</span></button>
-      <button id="five" class="btn"><strong>5v5</strong><span>Full court</span></button>
+      <div class="half" role="group" aria-label="3v3 half court">
+        <button id="three" class="btn"><strong>3v3</strong><span>Step by step</span></button>
+        <button id="threeFree" class="btn freeMatch"><svg class="icon" aria-hidden="true"><use href="#i-stick"/></svg><span>Free play</span></button>
+      </div>
+      <div class="full" role="group" aria-label="5v5 full court">
+        <button id="five" class="btn"><strong>5v5</strong><span>Step by step</span></button>
+        <button id="fiveFree" class="btn freeMatch"><svg class="icon" aria-hidden="true"><use href="#i-stick"/></svg><span>Free play</span></button>
+      </div>
     </div>
     <div class="subbuttons">
       <button id="help" class="btn secondary"><svg class="icon"><use href="#i-help"/></svg>How to play</button>

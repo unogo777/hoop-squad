@@ -107,8 +107,11 @@
     hideDialog();cancelAnimationFrame(raf);s=null;aimPointer=null;
     $('titleScreen').hidden=false;$('match').hidden=$('pause').hidden=true;
     $('play').querySelector('span').textContent=save.checkpoint?'Resume drills':'Play drills';
-    $('three').querySelector('span').textContent=matches.saved(3)?'Resume':'Half court';
-    $('five').querySelector('span').textContent=matches.saved(5)?'Resume':'Full court';
+    for(const [id,n,steps] of matchButtons){
+      const resume=!!matches.saved(n,steps);
+      $(id).classList.toggle('hasSave',resume);
+      $(id).setAttribute('aria-label',(resume?'Resume ':'')+n+'v'+n+' '+(steps?'Step by step':'Free play'));
+    }
   }
   function pause(){
     if(matches.active()){matches.pause();return}
@@ -129,8 +132,8 @@
     start(cp?.round??Math.max(0,next),cp);
   }
   button('play',continueGame);
-  button('three',()=>matches.start(3));
-  button('five',()=>matches.start(5));
+  const matchButtons=[['three',3,true],['five',5,true],['threeFree',3,false],['fiveFree',5,false]];
+  for(const [id,n,steps] of matchButtons)button(id,()=>matches.start(n,steps));
   button('help',()=>showHelp(hideDialog));button('locker',badges);button('pause',pause);
   function checkpoint(cardIndex=null){
     if(practice())return;
