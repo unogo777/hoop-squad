@@ -79,8 +79,8 @@
       tip('ball','<b>Hold Shoot.</b> Let go when the marker is in green. Or tap once to start and again to shoot.')+
       tip('play','<b>Tap a white teammate to pass.</b> Look for space away from red players. Open shots are easier!')+
       tip('star','<b>Play drills.</b> Follow the coach to earn stars. Find Shootaround and Team streak in Badges.')+
-      tip('ball','<b>Pick one player</b> in 3v3 or 5v5. Run into space, then tap Call to ask for the ball.')+
-      tip('cup','<b>Two-dribble challenge.</b> Use up to two bounces per catch. Pass or shoot before Red closes in. In 3v3 the scoring team keeps the ball.')+
+      tip('ball','<b>Step by step.</b> Pick one player. Tap an arrow to move or dribble. The clocks wait for you. Tap Rules to learn as you play.')+
+      tip('cup','<b>Free play.</b> Move with the stick. Our house rules allow two dribbles per catch. In free 3v3, scorers keep the ball.')+
       btn('voice',icon(save.voice?'sound':'muted')+' Coach voice '+(save.voice?'on':'off'))+
       btn('gotIt','Got it!','primary'),back);
     button('voice',()=>{

@@ -23,6 +23,7 @@
     { ...red, n:1, skin:"#713535", shadow:"#43203b", light:"#ac5641", cheek:"#a2373a", hair:"#21182e", glint:"#4a2946" }
   ];
   const numbers = {
+    0:"M-5 -10H5L8 -7V8L5 11H-5L-8 8V-7ZM-2 -5V6H2V-5Z",
     7:"M-8 -10H8V-5L-1 11H-8L1 -5H-8Z",
     4:"M-7 -10H-1L-5 1H0V-7H6V1H9V6H6V11H0V6H-10V0Z",
     11:"M-11 -7L-6 -10H-2V11H-8V-4L-11 -2ZM1 -7L6 -10H10V11H4V-4L1 -2Z",
@@ -99,7 +100,7 @@
     line(s.accent,2.5,-6,0,6,0);c.restore();
     shoe(ankleX-Math.sin(roll)*13,ankleY+Math.cos(roll)*13,s,roll,false);
   }
-  function jersey(s,face) {
+  function jersey(s,face,number) {
     // Shorts
     path("M-24 129Q-32 139 -34 157L-7 163L1 152L6 162L34 156L26 130Z",s.shirt,4);
     path("M-27 133L-30 151L-20 151L-6 143L-9 157L4 146L9 154L26 152L24 132Z",s.shade);
@@ -116,8 +117,17 @@
     path("M-8 93L5 101L17 94",null,4,s.trim);
     path("M-9 97L5 106L18 98",null,s.piping?2.5:2,s.stripe);
     c.save(); c.translate(6,118); c.transform(face,.015*face,-.07,1,0,0);
-    path(numbers[s.n],s.number,2.5,s.numberEdge);
-    path(numbers[s.n],s.number);
+    // Substitutes may take the court in a different numbered jersey.
+    const n=Number.isInteger(number)&&number>=0&&number<100?number:s.n;
+    const digit=d=>{
+      path(numbers[d],s.number,2.5,s.numberEdge);
+      path(numbers[d],s.number);
+    };
+    if(numbers[n])digit(n);
+    else{
+      c.scale(.76,1);c.translate(-10,0);
+      digit(Math.floor(n/10));c.translate(20,0);digit(n%10);
+    }
     c.restore();
   }
   function glove(s,x,y,angle,open,mirror) {
@@ -289,7 +299,7 @@
   // the top of the bounce so the court can draw the ball's flight.
   // Call, deny and slide reach toward face. Pivot faces the defender while
   // keeping the ball behind the opposite hip and the lead foot on the floor.
-  window.drawKid = function(ctx,{id=0,x,y,h,face=1,pose="idle",t=0,progress=0,reduced=false,still=false}) {
+  window.drawKid = function(ctx,{id=0,x,y,h,face=1,pose="idle",t=0,progress=0,reduced=false,still=false,number}) {
     c=ctx;
     const s=team[id], phase=t*4.5+id*1.79, wave=reduced?0:Math.sin(phase);
     const p=Math.max(0,Math.min(1,progress));
@@ -411,7 +421,7 @@
     // Turn the body away on a pivot. Eyes stay up to find the next pass.
     if (pivot) c.scale(-1,1);
     arm(s,20,99,...far,false);
-    jersey(s,pivot?-face:face);
+    jersey(s,pivot?-face:face,number);
     c.save();
     if (pivot) c.scale(-1,1);
     c.translate(shot?-4*go:-4*high,78); c.rotate(tilt+wave*.022); c.translate(0,-78);

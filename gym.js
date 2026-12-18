@@ -3,11 +3,12 @@
   'use strict';
   const ink = '#17163e', cream = '#fff6df', tau = Math.PI * 2;
 
-  function paintGym(c, { w, h, park, full, top, bottom, project, unit: u, rims }) {
+  function paintGym(c, { w, h, park, full, top, bottom, project, unit: u, rims, steps=false }) {
     c.save();
     c.lineCap = c.lineJoin = 'round';
     const height = bottom - top, horizon = top - .048 * height;
     const lw = Math.max(1.5, 3.3 * u);
+    let clearArc;
     let seed = 17;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const pick = colors => colors[Math.floor(random() * colors.length)];
@@ -150,21 +151,42 @@
     }
     function key(dir) {
       const base=dir>0?1:0, side=dir>0?'#c84760':'#e4e5ef';
-      const hoop = full?.09:.12, length = full?.227:.408, rx = full?.064:.128;
+      // The step-mode rule engine measures from the endline in metres.
+      // Preserve the original layouts for the practice and free-move saves.
+      const metres=full?28:11;
+      const hoop=steps?1.575/metres:full?.09:.12;
+      const length=steps?5.8/metres:full?.227:.408;
+      const rx=steps?1.8/metres:full?.064:.128;
+      const lane=steps?2.45/15:.165;
       const line = full?'#fff9dded':'#fff5e5ed';
       const mark = (points, fill, stroke=line, size=lw) =>
         floor(points.map(([x,y])=>[base-dir*x,y]),fill,stroke,size);
-      const three = arc(hoop, full?.245:.478, .45, -1.36, 1.36);
-      mark([[0,three[0][1]],...three,[0,three[three.length-1][1]]],
+      const angle=steps?Math.asin(6.6/6.75):1.36;
+      const three=arc(hoop,steps?6.75/metres:full?.245:.478,.45,-angle,angle);
+      const perimeter=[[0,three[0][1]],...three,[0,three[three.length-1][1]]];
+      if(steps&&!full)clearArc=perimeter.map(([x,y])=>{const q=project(1-x,y);return [q.x,q.y]});
+      mark(perimeter,
         full?'#fff5b321':gradient(top,bottom,'#8c95da','#6e7cc2','#53549e'));
       const paint = full
         ? gradient(top,bottom,side,dir>0?'#d96361':'#fffdf1',side)
         : gradient(top,bottom,'#ffae79','#ef8c76','#be5872');
-      mark([[0,.335],[length,.335],[length,.665],[0,.665]],paint,dir<0?'#292555a6':line);
+      mark([[0,.5-lane],[length,.5-lane],[length,.5+lane],[0,.5+lane]],paint,dir<0?'#292555a6':line);
       mark(arc(length,rx,.12,-Math.PI/2,Math.PI/2), null);
       c.setLineDash([6*u,6*u]);
       mark(arc(length,rx,.12,Math.PI/2,Math.PI*1.5),null,dir<0?'#29255591':'#fff5dbab',lw*.72);
       c.setLineDash([]);
+      if(steps){
+        const noCharge=arc(hoop,1.3/metres,1.3/15,-Math.PI/2,Math.PI/2);
+        mark([[1.2/metres,.5-1.3/15],...noCharge,[1.2/metres,.5+1.3/15]],
+          null,dir<0?'#292555ac':line,lw*.82);
+        for(const d of [-1,1]){
+          const y=.5+d*lane;
+          for(const m of [1.75,2.6,3,3.85,4.7])mark([[m/metres,y],[m/metres,y+d*.015]],null,line,lw*.86);
+          mark([[2.6/metres,y+d*.008],[3/metres,y+d*.008]],null,line,lw*1.65);
+          if(full)mark([[8.325/metres,.5+d*.5],[8.325/metres,.5+d*.51]],null);
+        }
+        return;
+      }
       mark(arc(hoop,rx*.69,.084,-Math.PI/2,Math.PI/2),null,dir<0?'#29255591':'#fff1dda6',lw*.78);
       for (const d of [-1,1]) for (let i=1; i<5; i++) {
         const x=length*i/5;
@@ -173,12 +195,13 @@
     }
     function centre() {
       if (!full) {
+        if(steps)return;
         floor(arc(0,.113,.137,-Math.PI/2,Math.PI/2),'#43387f','#fff5ed');
         floor(arc(0,.094,.116,-Math.PI/2,Math.PI/2),null,'#faa37c',lw*1.5);
         return;
       }
-      floor([[.5,0],[.5,1]],null,cream);
-      floor(arc(.5,.071,.13),'#313876',cream);
+      floor([[.5,steps?-.01:0],[.5,steps?1.01:1]],null,cream);
+      floor(arc(.5,steps?1.8/28:.071,steps?.12:.13),'#313876',cream);
       floor(arc(.5,.061,.111),'#20245a','#aaa4eb',lw*.7);
       floor([[.493,.419],[.527,.419],[.506,.485],[.533,.485],[.478,.584],[.492,.514],[.471,.514]],
         '#ffce31','#fff49e',lw*.65);
@@ -255,6 +278,7 @@
     rect(gradient(bottom,h,'#19194800','#101139bd'),0,bottom,w,h-bottom);
     for (const rim of rims) board(rim);
     c.restore();
+    return clearArc;
   }
 
   function paintRim(c, {x,y,r,dir}, dip, front) {

@@ -147,7 +147,29 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
 /* Choose a player. Use the same jersey and character as the match. */
 #popup:has(.roster){width:min(94vw,47rem)}
 #popup:has(.size3){width:min(92vw,34rem)}
-#card:has(.roster){gap:1.08rem;padding:1.5rem 1.3rem}
+#card:has(.roster){gap:.86rem;padding:1.22rem 1.3rem}
+.pickStyle{display:flex;gap:.28em;width:min(98%,26rem);padding:.26em;background:#0e103d;border-radius:1em}
+.pickStyle button{flex:1;min-height:44px;color:#f5f7ff;font:1.14rem Lilita,sans-serif;padding:.41em .2em;border-radius:.72em}
+.pickStyle [aria-pressed=true]{color:#151339;background:linear-gradient(#fff876,#ffb928);box-shadow:inset 0 .12em #fffca6,inset 0 -.13em #f18817}
+.pickClock{display:flex;gap:.45rem;width:min(100%,27rem);justify-content:center}
+.pickClock button{flex:1;font:1rem Lilita,sans-serif;min-height:44px;padding:.47em .35em;background:#10134588;color:#dee5ff;border-radius:2rem;border:2px solid #7685cb}
+.pickClock [aria-pressed=true]{color:#0f1440;border-color:#8effdf;background:#65edd1;box-shadow:inset 0 .12em #b7fff0,inset 0 -.14em #2cbba6}
+#courtArrows{display:none;position:absolute;inset:0 0 var(--deck);pointer-events:none}
+.duel.live.stepping #courtArrows:not([hidden]){display:block}
+#courtArrows button{width:var(--tap);height:var(--tap);position:absolute;transform:translate(-50%,-50%);pointer-events:auto;filter:drop-shadow(0 2px 0 #10113a77);color:#36eafa}
+#courtArrows button svg{width:100%;height:100%;overflow:visible;pointer-events:none}
+#courtArrows path{stroke:#151745;stroke-linejoin:round;stroke-width:3.6;fill:currentColor}
+#courtArrows .arrowEdge{stroke:white;stroke-width:6.4}
+#courtArrows .shine{stroke:none;fill:#ffffffbd}
+#courtArrows button.warning{color:#ffae27}
+#courtArrows button.suggested{color:#6bff88;filter:drop-shadow(0 0 7px #3aff98) drop-shadow(0 2px 1px #121947)}
+#courtArrows button.suggested .arrowEdge{stroke:#fff354;stroke-width:8}
+#courtArrows button:active{transform:translate(-50%,-50%) scale(.89);color:#ffea39}
+@media(max-width:550px){.pickClock button{font-size:.92rem}}
+@media(max-height:680px){
+ #card:has(.roster){gap:.55rem;padding-block:1rem}
+ #card:has(.roster) .jersey canvas{max-height:31vh}
+}
 #card:has(.roster) h2{font-size:clamp(2rem,7vmin,3.2rem)}
 .roster{display:flex;align-items:stretch;justify-content:center;gap:.6rem;width:100%}
 .roster .jersey{flex:1;min-width:0;max-width:9.7rem;position:relative;isolation:isolate;

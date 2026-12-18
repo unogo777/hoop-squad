@@ -1,0 +1,156 @@
+// Each button sends one decision. The game controls when another can be made.
+window.createStepPad = function(match, actions) {
+  'use strict';
+  const pad = document.createElement('div');
+  pad.id = 'stepPad';
+  pad.innerHTML = `
+    <div id="stepDirections" role="group" aria-label="Choose a direction">
+      <div id="stepRole" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><use href="#i-ball"/></svg><span></span>
+      </div>
+      <button id="stepCentre" hidden><span></span></button>
+    </div>
+    <div id="stepCoach">
+      <button id="stepRead" aria-label="Read the tip aloud">
+        <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
+      </button>
+      <strong id="stepMode"></strong>
+      <div id="stepShotClock" role="timer">
+        <svg viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="15" r="9.4"/><path d="M12 10v5l3 2M12 2v3M9 1.8h6M20 4l1.5 1.5"/>
+        </svg>
+        <span>Shot</span><b></b>
+      </div>
+      <div id="stepMessage" aria-live="polite"></div>
+    </div>
+    <div id="stepButtons">
+      <button id="stepPass"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
+      <button id="stepAction"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
+    </div>`;
+  match.appendChild(pad);
+  const get = id => pad.querySelector('#' + id);
+  const directions = get('stepDirections'), role = get('stepRole').querySelector('span');
+  const primary = get('stepAction'), secondary = get('stepPass'), centre = get('stepCentre');
+  const mode = get('stepMode'), message = get('stepMessage');
+  const clock = get('stepShotClock'), number = clock.querySelector('b');
+
+  // Keep the pass, call and guard symbols consistent with the free-moving game.
+  const ball = '<use href="#i-ball" x="11" width="30" height="30" y="1"/>';
+  const line = d => '<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>';
+  const coin = '<circle cx="22" cy="16" r="14" fill="#ffce36" stroke="currentColor" stroke-width="2.5"/><circle cx="22" cy="16" r="10.6" fill="none" stroke="#b76905" stroke-width="1.2"/>';
+  const art = {
+    shoot: line('M4 17 9 12M5 26 10 21M10 30 16 25') + ball,
+    pass: line('M4 10H12M7 16H10M2 22H12') + '<use href="#i-ball" x="14" y="1.5" width="29" height="29"/>',
+    guard: '<path d="M22 1 36 6V15Q36 24 22 31Q8 24 8 15V6Z" fill="#2e6be5" stroke="currentColor" stroke-width="2.5"/><path d="M12 9 22 5V26Q12 20 12 15Z" fill="#73e9ff"/>',
+    call: `<g stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="white" d="M16 26C12 24 11 20 8 17Q7 13 11 14L15 17V7Q15 3 19 5L20 12V4C20 .7 25 .7 25 4V12L26 6Q27 3 30 5V14L32 10Q35 8 35 12C35 20 33 23 30 26Z"/>
+      <path fill="#4aa4ff" d="M16 25H30V30H16Z"/>
+      <path fill="none" d="M17 19Q20 16 24 17M9 9 6 6M34 5 37 2M39 10 42 9"/></g>`,
+    cut: line('M7 26 26 18 15 9 37 5M29 2 39 5 32 13') +
+      '<g stroke="currentColor" stroke-width="2.5"><circle cx="7" cy="26" r="4.5" fill="white"/><circle cx="35" cy="23" r="4.8" fill="#ff515c"/></g>',
+    match: `<g stroke="currentColor" stroke-linejoin="round" stroke-width="2.6">
+      <path fill="#f64b57" d="M23 5 28 3Q31 11 35 3L40 5Q38 11 42 13V28H22V13Q26 11 23 5Z"/>
+      <path fill="white" d="M4 5 9 3Q13 11 17 3L22 5Q20 11 24 13V29H2V13Q6 11 4 5Z"/>
+      <path fill="none" d="M10 14H16L12 24" stroke-width="3.4"/>
+      <path d="M29 14H35V23H29M29 18.5H35" fill="none" stroke="white" stroke-width="2.2"/></g>`,
+    jump: line('M10 26V7M4 13L10 7L16 13M23 25V30M31 24V27') +
+      '<use href="#i-ball" x="18" y="1" width="21" height="21"/>',
+    inbound: line('M16 3V29M22 16H40M33 9L40 16L33 23') +
+      '<use href="#i-ball" x="0" y="9" width="14" height="14"/>',
+    check: line('M2 9H17M8 3L2 9L8 15M2 23H17M11 17L17 23L11 29') +
+      '<use href="#i-ball" x="20" y="5" width="23" height="23"/>',
+    heads: coin + '<use href="#i-star" x="14" y="8" width="16" height="16"/>',
+    tails: coin + '<use href="#i-ball" x="14" y="8" width="16" height="16"/>',
+    first: coin + line('M18 13L23 10V22'),
+    overtime: line('M9 5A13 13 0 1 0 29 7M18 10V17L24 21M28 3H41M34.5 0V11'),
+    watch: '<path d="M3 16Q22 -8 41 16Q22 40 3 16Z" fill="white" stroke="currentColor" stroke-width="3"/><circle cx="22" cy="16" r="6" fill="currentColor"/>',
+    rebound: line('M3 16H16L14 29H7L5 16M28 29L36 22M31 22L36 22L37 28') +
+      '<use href="#i-ball" x="16" y="1" width="20" height="20"/>',
+    next: line('M3 16H38M26 4L38 16L26 28'),
+    start: '<use href="#i-play" x="7" width="30" height="30"/>',
+    wait: '<use href="#i-pause" x="7" width="30" height="30"/>'
+  };
+  const symbols = {throw:'inbound',free:'shoot',tip:'jump',play:'start',go:'start',hold:'wait',help:'guard'};
+  let lastButton, release;
+  function bind(button, run) {
+    button.addEventListener('click', () => {
+      if (button.disabled || button.hidden) return;
+      clearTimeout(release);
+      lastButton?.classList.remove('chosen');
+      lastButton = button;
+      button.classList.add('chosen');
+      release = setTimeout(() => button.classList.remove('chosen'), 260);
+      run();
+    });
+  }
+  bind(primary, () => actions.primary());
+  bind(secondary, () => actions.secondary());
+  bind(centre, () => actions.centre());
+  get('stepRead').addEventListener('click', () => actions.read());
+  const arrows = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (!dx && !dy) continue;
+    const button = document.createElement('button');
+    const name = [dy < 0 ? 'up' : dy > 0 ? 'down' : '', dx < 0 ? 'left' : dx > 0 ? 'right' : ''].filter(Boolean).join(' and ');
+    button.dataset.dx = dx;
+    button.dataset.dy = dy;
+    button.style.gridArea = (dy+2)+' / '+(dx+2);
+    button.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 33 17H24V32H12V17H3Z" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    button.querySelector('path').setAttribute('transform','rotate('+Math.atan2(dx,-dy)*180/Math.PI+' 18 18)');
+    bind(button, () => actions.move(dx,dy));
+    directions.appendChild(button);
+    arrows.push({button,dx,dy,name});
+  }
+
+  function text(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+  function update(button, name, enabled, hint) {
+    if (button.disabled !== !enabled) button.disabled = !enabled;
+    button.classList.toggle('suggested', !!(enabled && hint));
+    const description = name + (enabled && hint ? ', coach’s pick' : '');
+    if (button.getAttribute('aria-label') !== description) button.setAttribute('aria-label', description);
+  }
+  function command(button, name, enabled, hint) {
+    if (button.hidden !== !name) button.hidden = !name;
+    if (!name) return;
+    if (button.dataset.command !== name) {
+      button.dataset.command = name;
+      const word = name.toLowerCase().split(/[^a-z]+/)[0];
+      button.querySelector('svg').innerHTML = art[symbols[word] || word] || art.next;
+      text(button.querySelector('span'), name);
+      button.classList.toggle('wide', name.length > 6);
+    }
+    update(button, name, enabled, hint);
+  }
+  function show(s, choices) {
+    const { primaryHint, secondaryHint, move, hint, enabled = true } = choices;
+    command(primary, choices.primary, enabled, primaryHint);
+    command(secondary, choices.secondary, enabled, secondaryHint);
+    if (centre.hidden !== !choices.centre) {
+      centre.hidden = !choices.centre;
+      get('stepRole').hidden = !centre.hidden;
+    }
+    if (choices.centre) {
+      text(centre.firstElementChild, choices.centre);
+      update(centre, choices.centre, enabled, choices.centreHint);
+    }
+    text(role, move || 'Coach');
+    for (const {button,dx,dy,name} of arrows)
+      update(button, (move || 'Move')+' '+name, enabled && move, hint && hint[0] === dx && hint[1] === dy);
+    text(mode, s.mode || 'Coach');
+    text(message, s.message || '');
+    const seconds = s.shotClock;
+    if (clock.hidden !== !Number.isFinite(seconds)) clock.hidden = !Number.isFinite(seconds);
+    if (!clock.hidden) {
+      const t = Math.max(0,seconds);
+      const remaining = t < 5 ? (Math.ceil(t*10)/10).toFixed(1) : String(Math.ceil(t));
+      if (number.textContent !== remaining) {
+        text(number, remaining);
+        clock.setAttribute('aria-label','Shot clock, '+remaining+' seconds');
+      }
+      clock.classList.toggle('hurry', t <= 5);
+    }
+  }
+  return {show};
+};

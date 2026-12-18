@@ -2,7 +2,19 @@
 
 The questions and answers are original, simplified practice situations. Junior competitions can adapt rules to the age group. A local coach can explain how a particular club plays.
 
-The 3v3 and 5v5 drills use two points for every basket and no game clock. The numbers tell you how many players are on each side. [Official FIBA 3x3](https://fiba3x3.com/docs/fiba-3x3-basketball-rules-interpretations-yellow-version.pdf#page=3) has its own scoring and timing rules. Team stars, passing goals and a larger green zone for open shots are practice incentives.
+## Step by step
+
+The full clock uses [FIBA’s 2026 basketball rules](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf) and [FIBA’s 3x3 rules](https://fiba3x3.basketball/docs/FIBA-3x3-Basketball-Rules-Short.pdf). The shorter Practice clock is an optional teaching adaptation. The game counts simulated play time and waits between decisions.
+
+**5v5** uses four 10-minute quarters, 5-minute overtimes, an opening jump, alternating possession, 2- and 3-point baskets and 1-point free throws. Watch for endline throw-ins, the 5-second throw-in limit, 8 seconds to cross halfway, backcourt returns and the 24-second shot clock. An attacking rebound after a rim hit gives 14 seconds. See articles 8–12, 16–17, 26–30, 34, 40–41 and 49–50.
+
+**3x3** uses one 10-minute period, a 12-second shot clock, a coin flip and a check at the top of the arc. A basket scores 1 or 2, and a free throw scores 1. Reach 21 in regulation or lead at time. In overtime win by scoring 2 more points first. After a basket, give the opponents room under the hoop to clear the ball. See [sections 4–9](https://fiba3x3.basketball/docs/FIBA-3x3-Basketball-Rules-Short.pdf#page=3) and [FIBA interpretations](https://fiba3x3.basketball/docs/fiba-3x3-basketball-rules-interpretations-yellow-version.pdf).
+
+Both formats include interceptions, fouls, bonus free throws, rebounds, the 3-second key and closely guarded counts. Footwork is automatic. Trying to restart a gathered dribble turns the ball over. Player locations approximate foot position. Contact, substitutions and elapsed time are simplified. Tournament administration, coach time-outs, video reviews, misconduct sanctions and rare referee rulings are outside this simulation.
+
+## Free play and guided drills
+
+These games use two points for every basket and no game clock. Team stars, passing goals and a larger green zone for open shots are practice incentives.
 
 ## Coaching a match together
 
