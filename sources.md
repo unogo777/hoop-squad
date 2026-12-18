@@ -6,6 +6,8 @@ The 3v3 and 5v5 drills use two points for every basket and no game clock. The nu
 
 ## Coaching a match together
 
+Our half-court house rule is **make it, take it**. The team that scores starts the next possession. After a steal or a defensive rebound inside the arc, the new team must get the ball outside before shooting. In 5v5, the other team gets the ball after a basket. The live version handles dribbling automatically and keeps players inside the boundaries. The guided games let children stop and think through one choice at a time.
+
 Pick one question per game. Let your child point to a player and try an idea. These are choices, and a guarded player can still shoot. [FIBA’s guide for ages eight and nine](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=6) encourages learning through play.
 
 ### Start with 3v3

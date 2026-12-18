@@ -9,6 +9,7 @@ window.createArena = function(canvas,park,targets,choose) {
   const mix=(x,y,k)=>x+(y-x)*k,clamp=x=>Math.max(0,Math.min(1,x));
   let w,h,d,top,bottom,unit,full,rims,baseRims,options,imagesReady=false;
   let zoom=1,zoomX=1,dx=0,dy=0,hotspots;
+  let live=false,blueHits=[],liveRelease=null;
   function project(x,y){
     return {x:dx+zoomX*w*(.5+(x-.5)*(.81+.15*y)),y:dy+zoom*mix(top,bottom,y)};
   }
@@ -18,6 +19,12 @@ window.createArena = function(canvas,park,targets,choose) {
     d=Math.min(2,devicePixelRatio||1,Math.sqrt(4400000/(w*h)));
     unit=Math.min(w/1130,h/730);full=s.full;
     top=h*(w<h?.266:.29);bottom=h*(h<520?.759:w<620?.8:.823);
+    live=s.live===true;blueHits=[];liveRelease=null;
+    if(live){
+      unit=Math.min(w/1120,h/625);
+      top=h*(w<h?.29:full?.33:.345);bottom=h*.951;
+      targets?.replaceChildren();
+    }
     canvas.width=bg.width=Math.round(w*d);canvas.height=bg.height=Math.round(h*d);
     const b=bg.getContext('2d');
     b.setTransform(d,0,0,d,0,0);
@@ -55,6 +62,7 @@ window.createArena = function(canvas,park,targets,choose) {
     }
     c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
     c.fillText(text,x,y+hh*.52);
+    if(live)return {left:l,top:y,right:l+ww,bottom:y+hh};
   }
   function floorButton(pos,lit,t){
     const r=pos.r;
@@ -126,7 +134,7 @@ window.createArena = function(canvas,park,targets,choose) {
   }
   function points(p){
     const pts=p.map(({x,y})=>{
-      const h0=full?Math.min(h*.157,w*.113):Math.min(h*.211,w*.176);
+      const h0=full?Math.min(h*(live?.169:.157),w*.113):Math.min(h*.211,w*.176);
       return {...project(x,y),h:h0*(.924+y*.152)};
     });
     // Bodies have width in the drawing. Allow a little room when their
@@ -263,6 +271,9 @@ window.createArena = function(canvas,park,targets,choose) {
     const hand=hands[s.owner],owner=p[s.owner],m=s.motion;
     const r=Math.max(8,owner.h*(full?.135:.123));
     let x=hand.x,y=hand.y,angle=-.5,rad=r;
+    // In free play both passer and receiver may keep moving through release.
+    // The ball leaves the passing hand once, then tracks the receiver's hands.
+    if(live&&(!m||liveRelease?.motion!==m))liveRelease=null;
     if(['dribble','drive'].includes(roles[s.owner].pose)&&!reduced){
       const phase=(s.t*1.68)%1;
       y=mix(y,owner.y-r,Math.pow(2*phase-1,2));angle=s.t*3;
@@ -277,14 +288,25 @@ window.createArena = function(canvas,park,targets,choose) {
       const now=at(q);x=now.x;y=now.y;angle=q*9;
     };
     if((s.phase==='pass'||s.phase==='breakPass')&&k>.288){
-      const a=points(m.from)[s.owner];
-      const f=hands[m.receiver].x>a.x?1:-1;
-      arc({x:a.x+f*owner.h*.39,y:a.y-owner.h*.506},hands[m.receiver],(k-.288)/.712,owner.h*.29);
+      if(live){
+        if(!liveRelease){
+          const dir=p[m.receiver].x>owner.x?1:-1;
+          liveRelease=k<.52?{motion:m,x,y}:{motion:m,x:owner.x+dir*owner.h*.39,y:owner.y-owner.h*.506};
+        }
+        const q=(k-.288)/.712;
+        rad=mix(r,Math.max(8,p[m.receiver].h*(full?.135:.123)),q);
+        arc(liveRelease,hands[m.receiver],q,owner.h*.29);
+      }else{
+        const a=points(m.from)[s.owner];
+        const f=hands[m.receiver].x>a.x?1:-1;
+        arc({x:a.x+f*owner.h*.39,y:a.y-owner.h*.506},hands[m.receiver],(k-.288)/.712,owner.h*.29);
+      }
     }else if(s.phase==='shot'&&k>.3245){
       const q=(k-.3245)/.6755;
       const release={x:owner.x+rim.dir*.29*owner.h,y:owner.y-owner.h*(reduced?.94:1.02)};
+      if(live&&!liveRelease)liveRelease=k<.56?{motion:m,x,y}:{motion:m,...release};
       rad=mix(r,rim.r*.5,q);
-      arc(release,{x:rim.x-(s.made?0:rim.dir*rim.r*.84),y:rim.y},q,Math.min(h*.096,Math.max(12,release.y*.55)));
+      arc(live?liveRelease:release,{x:rim.x-(s.made?0:rim.dir*rim.r*.84),y:rim.y},q,Math.min(h*.096,Math.max(12,release.y*.55)));
     }else if(s.phase==='basket'){
       if(k>.285)return;
       rad=rim.r*.48;x=rim.x;y=rim.y+rad*(10*k+38*k*k);
@@ -300,14 +322,169 @@ window.createArena = function(canvas,park,targets,choose) {
         x=mix(pos.x,wait.x,a);y=mix(pos.y,wait.y,a)-3*rad*a*(1-a)+(reduced?0:Math.sin(s.t*4)*3);
         ellipse(x,y,rad*1.42,rad*1.42,null,gold,3*unit);
       }else if(k<.51){
-        arc(s.red?wait:pos,end,k/.51,rim.r*.46);
+        arc(s.red&&!live?wait:pos,end,k/.51,rim.r*.46);
       }else{x=end.x;y=end.y}
     }
     ball(x,y,rad,angle);
   }
+  // Free play uses the last painted silhouettes, not a collection of DOM
+  // buttons chasing moving players. Coordinates are PointerEvent.clientX/Y.
+  function hitKid(clientX,clientY){
+    if(!live||!blueHits.length)return -1;
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width||!rect.height||clientX<rect.left||clientX>rect.right||clientY<rect.top||clientY>rect.bottom)return -1;
+    const x=(clientX-rect.left)*w/rect.width,y=(clientY-rect.top)*h/rect.height;
+    let best=Infinity,index=-1;
+    for(let i=0;i<blueHits.length;i++){
+      const a=blueHits[i],rx=Math.max(25,a.h*.475),ry=Math.max(32,a.h*.69);
+      const tag=a.caption;
+      if(tag&&x>=tag.left&&x<=tag.right&&y>=tag.top&&y<=tag.bottom)return i;
+      const ax=Math.abs(x-a.x)/rx,ay=Math.abs(y-a.y+a.h*.46)/ry;
+      const score=ax*ax+ay*ay;
+      if(ax<=1&&ay<=1&&score<1.52&&score<best){best=score;index=i}
+    }
+    return index;
+  }
+  function livePose(s,p,i,k,rim){
+    const v=s.v[i],running=Math.hypot(v.x,v.y)>.024;
+    const own=s.owner===i,defender=(i<s.n)===s.red;
+    const dx=p[s.owner].x-p[i].x,ballSide=dx>0?1:-1;
+    const dir=rim.dir;
+    let face=defender?ballSide:dir,progress=0;
+    let pose=defender?(i===s.user?'idle':'defend'):'idle';
+    if(running){
+      pose=defender&&Math.abs(v.x)<.25?'slide':'run';
+      if(pose==='run'&&Math.abs(v.x)>.04)face=v.x>0?1:-1;
+    }
+    if(own){
+      if(s.phase==='play'||s.phase==='ready')pose=running?'drive':'dribble';
+      else pose='hold';
+    }else if((s.phase==='play'||s.phase==='ready')&&s.hintKid===i&&!defender){
+      pose='call';face=ballSide;
+    }
+    if(i===s.user&&s.guard&&defender){pose='contest';face=ballSide}
+    if(s.phase==='pass'){
+      const to=s.motion.receiver;
+      if(own&&k<.57){
+        pose='pass';progress=clamp(k*1.9);face=p[to].x>p[i].x?1:-1;
+      }else if(i===to&&k>.57){
+        pose='catch';progress=clamp((k-.57)/.43);face=ballSide;
+      }else if(own)pose=running?'run':'ready';
+    }else if(s.phase==='shot'){
+      if(own){
+        pose=k<.62?'shoot':'ready';progress=clamp(k/.59);
+        face=rim.x>p[i].x?1:-1;
+      }else if(s.contested&&i===s.mark){
+        pose='contest';progress=clamp(k/.82);face=ballSide;
+      }else if(defender&&!running&&Math.abs(rim.x-p[i].x)<w*.18){
+        pose='boxout';face=dir;
+      }
+    }else if(s.phase==='gather'&&i===s.rebounder){
+      pose='rebound';progress=k;face=rim.x>p[i].x?1:-1;
+    }else if(s.phase==='basket'&&!defender){
+      pose='cheer';progress=clamp(k*1.42);
+    }
+    return {face,pose,progress};
+  }
+  function guideSpot(s,p){
+    const from=p[s.user],to=project(s.guide.x,s.guide.y);
+    const r=Math.max(16,from.h*.23),angle=Math.atan2(to.y-from.y,to.x-from.x);
+    let dist=Math.hypot(to.x-from.x,to.y-from.y);
+    if(dist<r)return;
+    // On a crowded lane, end the direction arrow just before a face.
+    for(let i=0;i<5&&dist>r*3;i++){
+      if(!p.some(a=>Math.abs(to.x-a.x)<a.h*.205+r&&
+        Math.abs(to.y-a.y+a.h*.73)<a.h*.215+r))break;
+      dist-=r*.57;
+      to.x=from.x+dist*Math.cos(angle);to.y=from.y+dist*Math.sin(angle);
+    }
+    c.save();c.translate(from.x,from.y);c.rotate(angle);
+    if(dist>r*3.6){
+      const path=[[r*1.85,0],[dist-r*1.32,0]];
+      c.setLineDash([r*.24,r*.49]);c.lineDashOffset=reduced?0:-s.t*r;
+      line(path,ink,r*.25);line(path,mint,r*.13);
+    }
+    c.restore();
+    return {...to,r,angle:s.red?null:angle};
+  }
+  function celebrate(rim,k){
+    if(reduced)return;
+    for(let i=0;i<38;i++){
+      c.save();c.translate(rim.x-rim.dir*(i*157%420)*unit*k,
+        rim.y+unit*(-k*(i*67%417)+k*k*684));c.rotate(i+11*k);
+      c.fillStyle=['#ffeb4d','#fa4381','#71ffff',cream][i%4];
+      c.fillRect(0,0,5*unit,11*unit);c.restore();
+    }
+  }
+  function drawLive(s){
+    const rim=baseRims[s.red?0:baseRims.length-1];
+    const k=s.motion?clamp(s.age/s.motion.duration):0;
+    const dip=s.phase==='basket'?Math.sin(Math.PI*clamp(k*4)):0;
+    const p=points(s.p),order=p.map((_,i)=>i).sort((a,b)=>p[a].y-p[b].y);
+    blueHits=p.slice(0,s.n);
+    c.drawImage(bg,0,0,w,h);
+    for(const r of baseRims){paintRim(c,r,r===rim?dip:0,false);paintRim(c,r,0,true)}
+    const guide=s.guide&&guideSpot(s,p);
+    const free=i=>i!==s.user&&i===s.hintKid&&!s.red&&(s.phase==='play'||s.phase==='ready');
+    const hands=[],roles=[];
+    for(const i of order){
+      const {x,y,h:ht}=p[i],me=i===s.user;
+      ellipse(x+.056*ht,y+.014*ht,ht*.39,ht*.092,'#23153f60');
+      if(i>=s.n&&i!==s.owner)continue;
+      const tone=me?gold:free(i)?mint:i<s.n?'#7cf4ff':'#ff8a7d';
+      const width=Math.max(2,unit*(me?4.5:2.8));
+      const base=y+ht*.017,rx=ht*(me?.455:.398),ry=ht*(me?.13:.102);
+      ellipse(x,base,rx,ry,me?'#ffdf214f':'#181d673d',ink,width+Math.max(2,unit*3));
+      ellipse(x,base,rx,ry,null,tone,width);
+      if(free(i)){
+        const pulse=reduced?0:.04*Math.sin(s.t*6);
+        ellipse(x,base,ht*(.5+pulse),ht*.159,null,mint,Math.max(2,unit*2.4));
+      }
+    }
+    for(const i of order){
+      roles[i]=livePose(s,p,i,k,rim);
+      hands[i]=drawKid(c,{...p[i],id:ids[i<s.n?i:i-s.n+5],t:s.t,reduced,...roles[i]});
+    }
+    // A defensive spot is often behind a taller player in this projection.
+    // Draw its translucent icon above the figures, but below the moving ball.
+    if(guide){
+      c.save();
+      c.globalAlpha=p.some(a=>Math.abs(guide.x-a.x)<a.h*.42&&
+        guide.y>a.y-a.h*1.07&&guide.y<a.y+a.h*.1)?.63:.87;
+      floorButton(guide,true,s.t);
+      c.restore();
+    }
+    if(s.phase!=='end')drawBall(s,p,hands,roles,rim,k);
+    if(s.phase==='shot'&&k>.94||s.phase==='basket')paintRim(c,rim,dip,true);
+    if(s.phase==='basket')celebrate(rim,k);
+    const size=typeSize();
+    // Names can move above a player's head if there's a face directly below.
+    // In a tight crowd, the ring and jersey are enough for a teammate.
+    for(const i of order){
+      if(i>=s.n)continue;
+      const a=p[i],me=i===s.user;
+      const overlap=y=>p.some((b,j)=>i!==j&&Math.abs(b.x-a.x)<size*1.85+b.h*.23&&(
+        y+size*1.48>b.y-b.h&&y<b.y-b.h*.48||
+        j===s.user&&Math.abs(y-b.y-b.h*.13)<1.6*size));
+      let y=Math.min(a.y+a.h*(me?.13:.114),h-1.56*size);
+      if(overlap(y)){
+        const above=a.y-a.h*(me?1.27:1.08)-size*1.56;
+        if(above>h*.162&&!overlap(above))y=above;
+        else if(!me)continue;
+      }
+      a.caption=me?tag(a.x,y,'YOU',gold,ink):
+        tag(a.x,y,s.names[i],free(i)?mint:'#182460',free(i)?ink:'#fff',free(i)?ink:'#72efff');
+    }
+    const a=p[s.user],r=Math.max(7,a.h*.089);
+    const rise=roles[s.user].pose==='shoot'||roles[s.user].pose==='rebound'?1.19:1.07;
+    const y=a.y-a.h*rise-(reduced?0:Math.sin(s.t*5)*r*.17);
+    c.beginPath();c.moveTo(a.x-r,y-r);c.lineTo(a.x+r,y-r);c.lineTo(a.x,y+.17*r);
+    c.closePath();c.fillStyle=gold;c.fill();c.strokeStyle=ink;c.lineWidth=Math.max(2,unit*2.8);c.stroke();
+  }
   function draw(s){
-    if(!w||w!==canvas.clientWidth||h!==canvas.clientHeight||(!imagesReady&&park.naturalWidth))resize(s);
+    if(!w||w!==canvas.clientWidth||h!==canvas.clientHeight||full!==s.full||live!==(s.live===true)||(!imagesReady&&park.naturalWidth))resize(s);
     if(!w||!h)return;
+    if(live)return drawLive(s);
     // The camera follows the break from end to end. Show the whole floor on
     // changes of possession, then bring the five matchups closer for touch.
     const focus=full?(s.camera??(s.red?-1:1)):0;
@@ -352,14 +529,7 @@ window.createArena = function(canvas,park,targets,choose) {
     }
     drawBall(s,p,hands,roles,rim,k);
     if(s.phase==='shot'&&k>.94||s.phase==='basket')paintRim(c,rim,dip,true);
-    if(s.phase==='basket'&&!reduced){
-      for(let i=0;i<38;i++){
-        c.save();c.translate(rim.x-rim.dir*(i*157%420)*unit*k,
-          rim.y+unit*(-k*(i*67%417)+k*k*684));c.rotate(i+11*k);
-        c.fillStyle=['#ffeb4d','#fa4381','#71ffff',cream][i%4];
-        c.fillRect(0,0,5*unit,11*unit);c.restore();
-      }
-    }
+    if(s.phase==='basket')celebrate(rim,k);
     if(read){
       const size=typeSize();
       for(const i of order){
@@ -383,5 +553,5 @@ window.createArena = function(canvas,park,targets,choose) {
       }
     }
   }
-  return {draw,resize};
+  return {draw,resize,hitKid};
 };

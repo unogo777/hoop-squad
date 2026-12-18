@@ -6,6 +6,8 @@ window.createMatches = function(ui) {
   const $=id=>document.getElementById(id);
   const action=$('action'),match=$('match');
   const view=createArena($('arena'),$('park'),$('targets'),pick);
+  const live=createLiveMatches(ui,view,start,(n,id,back)=>start(n,true,id,back),awardFor,bookItems);
+  let returnLive=null;
   const names=['Kai','Maya','Leo','Zoe','Ben','Sam','Ivy','Jay','Mia','Noah'];
   const mix=(a,b,t)=>a+(b-a)*t;
   const xy=(x,y)=>({x,y});
@@ -31,8 +33,9 @@ window.createMatches = function(ui) {
     try{localStorage.setItem(key(s.n),JSON.stringify(entry))}catch{}
   }
   function stop(){
+    live.stop();
     cancelAnimationFrame(raf);raf=0;pointer=null;s=null;
-    match.classList.remove('duel');delete match.dataset.step;
+    match.classList.remove('duel');delete match.dataset.step;delete match.dataset.play;delete match.dataset.stage;
     $('targets').replaceChildren();$('banner').hidden=true;
     action.classList.remove('guide');
   }
@@ -71,18 +74,29 @@ window.createMatches = function(ui) {
     const id=deck.pop();persist(key,deck);
     return id;
   }
-  function award(){
-    const key=starKey(s.n),stars=list(key);
-    if(!stars.includes(s.play))persist(key,stars.concat(s.play));
+  function awardFor(n,id){
+    const key=starKey(n),stars=list(key);
+    if(!stars.includes(id))persist(key,stars.concat(id));
+  }
+  function award(){awardFor(s.n,s.play)}
+  function bookItems(n){
+    const stars=list(starKey(n));
+    return pool(n).map(p=>({...p,done:stars.includes(p.id)}));
   }
   function book(){
     if(!s||s.motion||s.phase==='aim')return;
-    const n=s.n,stars=list(starKey(n));
-    showPlaybook(ui,n,pool(n).map(p=>({...p,done:stars.includes(p.id)})),
+    const n=s.n;
+    showPlaybook(ui,n,bookItems(n),
       s.phase==='complete'?()=>practiceResult(s.solved):resume,id=>start(n,true,id));
   }
-  function start(n,fresh=false,practice=null){
+  function backToMatch(){
+    const n=s.n;
+    if(returnLive){const back=returnLive;returnLive=null;stop();back()}
+    else start(n);
+  }
+  function start(n,fresh=false,practice=null,back=returnLive){
     stop();hideDialog();
+    returnLive=practice?back:null;
     $('titleScreen').hidden=true;match.hidden=$('pause').hidden=false;
     match.classList.add('duel');
     const entry=!fresh&&saved(n);
@@ -154,7 +168,8 @@ window.createMatches = function(ui) {
     if(!s||s.motion||s.phase==='aim')return;
     s.help=true;s.message=s.tip;hud();speak(s.tip,true);
   }
-  button('showHint',hint);button('playbook',book);
+  button('showHint',()=>live.active()?live.hint():hint());
+  button('playbook',()=>live.active()?live.book():book());
   function read(){speak(s.phase==='aim'?$('timing').textContent:s.message,true)}
   function animate(kind,duration,to,then,{receiver=-1,message='',result='',focus=s.camera}={}){
     const from=copy(s.p);
@@ -415,13 +430,15 @@ window.createMatches = function(ui) {
       s.us+=2;if(s.passes)s.assists++;s.misses=0;sfx.play('score');
       if(s.open===s.owner)award();
     }
-    const msg=s.red?'Red scored. Take a breath and try again!':
+    const msg=!s.full&&!s.practice&&Math.max(s.us,s.them)<s.goal?
+      (s.red?'Make it, take it. Red scored and starts again!':'Make it, take it. Blue scored and starts again!'):
+      s.red?'Red scored. Take a breath and try again!':
       s.open!==s.owner?'Tough shot! An open look is easier.':s.passes?'Your pass set up the basket!':'You found space and scored!';
     speak(msg);
     animate('basket',1.52,copy(s.p),()=>{
       if(s.practice)practiceResult(!s.red&&s.open===s.owner);
       else if(s.us>=s.goal||s.them>=s.goal)finish();
-      else changeEnds(!s.red);
+      else changeEnds(s.full?!s.red:s.red);
     },{message:msg,result:s.red?'Red +2':s.passes?'Assist! +2':'Blue +2'});
   }
   function activate(id){
@@ -449,9 +466,9 @@ window.createMatches = function(ui) {
       s.open===s.owner?'You found the shot! Try letting go in green.':'Try the team play before taking a tough shot.';
     dialog(solved?'Play star!':'Try it again',para('<strong>'+title+'</strong>')+para(msg)+
       btn('retryPlay',icon(solved?'star':'play')+' Play again','primary')+
-      row(btn('morePlays','Playbook')+btn('returnMatch','Back to match')),()=>start(s.n));
+      row(btn('morePlays','Playbook')+btn('returnMatch','Back to match')),backToMatch);
     button('retryPlay',()=>start(s.n,true,s.play));button('morePlays',book);
-    button('returnMatch',()=>start(s.n));
+    button('returnMatch',backToMatch);
     sfx.play(solved?'star':'tap');speak(msg);
   }
   function stats(){
@@ -476,12 +493,13 @@ window.createMatches = function(ui) {
     if(s.practice){
       dialog('Practice',para(info(s.play).title)+para(info(s.play).tip)+
         btn('resume',icon('play')+' Resume','primary')+row(btn('restart','Try again')+btn('returnMatch','Back to match')),resume);
-      button('restart',()=>start(s.n,true,s.play));button('resume',resume);button('returnMatch',()=>start(s.n));return;
+      button('restart',()=>start(s.n,true,s.play));button('resume',resume);button('returnMatch',backToMatch);return;
     }
     dialog('Time out',para(s.n+'v'+s.n+' &nbsp; · &nbsp; Blue '+s.us+' &nbsp; · &nbsp; Red '+s.them)+stats()+
-      '<p class="fine">Tap Hint for a clue. Choose Playbook on the court to practise any play. Your score will wait.</p>'+
+      '<p class="fine">Guided game · Try Hint for a clue. '+(s.full?'Protect the left hoop.':'Make it, take it! Scorers keep the ball.')+'</p>'+
       btn('resume',icon('play')+' Resume','primary')+row(btn('menu','Home')+btn('restart','Restart'))+
-      btn('voice','Coach voice '+(ui.voice()?'on':'off')),resume);
+      row(btn('voice','Voice '+(ui.voice()?'on':'off'))+btn('toLive','Play live')),resume);
+    button('toLive',()=>{const n=s.n;stop();live.start(n)});
     button('voice',()=>{ui.toggleVoice();hideDialog();pause()});
     button('resume',resume);button('menu',home);
     button('restart',()=>start(s.n,true));
@@ -504,5 +522,6 @@ window.createMatches = function(ui) {
     if(e.key==='Escape')pause();
     if(e.code==='Space'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();activate(null)}
   });
-  return {start,saved,stop,pause,read,active:()=>!!s};
+  return {start:live.start,saved:live.saved,stop,pause:()=>live.active()?live.pause():pause(),
+    read:()=>live.active()?live.read():read(),active:()=>!!s||live.active()};
 };
