@@ -107,6 +107,23 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
 #action.guide{color:white;text-shadow:0 .06em #091339;background:linear-gradient(#2c8aff,#354bd1);box-shadow:inset 0 .08em #69dfff,inset 0 -.12em #2433a7,0 .09em #111337}
 .duel #banner{top:26%;font-size:min(8.4vmin,90px)}
 .duel #label{color:#6af4ff}
+#matchTools{display:none}
+.duel #matchTools{position:absolute;display:flex;gap:.5rem;top:var(--top);right:calc(var(--side) + clamp(90px,15.4vmin,164px) + 1.2rem)}
+#matchTools button{height:clamp(45px,7.7vmin,82px);padding:0 .78em;font:1.05rem Lilita,sans-serif;border-radius:2em;background:linear-gradient(#373f86,#19194f);box-shadow:inset 0 .08em #6b80d6,0 .1em var(--ink),0 .18em .2em #19104640}
+#matchTools svg{height:1.33em;width:1.33em;color:#8cffff}
+#matchTools #showHint svg{color:var(--yellow)}
+#matchTools button:disabled{opacity:.63}
+.duel #action.answer{outline:solid .15em #fff;box-shadow:0 0 0 .28em #ffd837,0 .3em .3em #161343}
+@media(max-aspect-ratio:11/10),(max-width:760px){
+ .duel #goal{position:absolute;top:115%;font-size:.9rem;min-height:0;padding:.25em .65em;white-space:nowrap}
+}
+@media(max-width:620px){
+ .duel #matchTools{right:calc(var(--side) + 90px + .64rem);gap:.3rem}
+ #matchTools button{font-size:.92rem;padding:0 .58em}
+ #matchTools #playbook svg{display:none}
+ #matchTools #showHint{width:45px;padding:0;font-size:0}
+ #matchTools #showHint svg{height:24px;width:24px}
+}
 #card .matchStats{display:flex;width:100%;justify-content:space-around;gap:.55rem}
 .matchStats div{background:#1415448c;padding:.7rem .2rem;border-radius:.85rem;flex:1;font:1rem Lilita,sans-serif}
 .matchStats b{display:block;font:2rem/1.2 Bangers,sans-serif}

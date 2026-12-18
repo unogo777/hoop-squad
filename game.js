@@ -79,7 +79,7 @@
       tip('ball','<b>Hold Shoot.</b> Let go when the marker is in green. Or tap once to start and again to shoot.')+
       tip('play','<b>Tap a blue teammate to pass.</b> Look for space away from red players. Open shots are easier!')+
       tip('star','<b>Play drills.</b> Follow the coach to earn stars. Find Shootaround and Team streak in Badges.')+
-      tip('cup','<b>3v3 and 5v5.</b> Protect the hoop! Tap the shield in front of the dribbler. Time Hands up in green. Tap a blue player for the rebound.')+
+      tip('cup','<b>3v3 and 5v5.</b> Tap arrows to run, shields to guard or players to pick a pass or matchup. Time Hands up in green. Practise any play in Playbook.')+
       btn('voice',icon(save.voice?'sound':'muted')+' Coach voice '+(save.voice?'on':'off'))+
       btn('gotIt','Got it!','primary'),back);
     button('voice',()=>{

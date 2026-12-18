@@ -283,13 +283,17 @@
   // Shooting and passing wind up through 0.23, then release at 0.55.
   // A contest or rebound peaks at progress 0.5. Drive and dribble return
   // the top of the bounce so the court can draw the ball's flight.
+  // Call, deny and slide reach toward face. Pivot faces the defender while
+  // keeping the ball behind the opposite hip and the lead foot on the floor.
   window.drawKid = function(ctx,{id=0,x,y,h,face=1,pose="idle",t=0,progress=0,reduced=false}) {
     c=ctx;
     const s=team[id], phase=t*4.5+id*1.79, wave=reduced?0:Math.sin(phase);
     const p=Math.max(0,Math.min(1,progress));
     const shot=pose==="shoot", pass=pose==="pass", defend=pose==="defend", ready=pose==="ready";
     const cheer=pose==="cheer", dribble=pose==="dribble", catching=pose==="catch";
-    const drive=pose==="drive", running=drive||pose==="run";
+    const call=pose==="call", deny=pose==="deny", boxout=pose==="boxout";
+    const pivot=pose==="pivot", slide=pose==="slide";
+    const drive=pose==="drive", running=drive||pose==="run"||call;
     const contest=pose==="contest", rebound=pose==="rebound";
     const runPhase=t*13+id*1.79;
     const cycle=running?(reduced?.5:Math.sin(runPhase)):0;
@@ -302,16 +306,36 @@
     const lift=(reduced?5:shot?21:28)*jump;
     const sway=defend?wave*9:ready?wave*4:wave*1.8;
     const dip=defend?8:dribble?5:shot||pass?8*wind:ready?3:0;
-    const bx=sway+(shot?-5*go:pass?6*go:dribble?5:running?4:7*reach);
-    const by=wave*1.8+dip-lift+(running?5-7*cycle*cycle:0);
-    const tilt=shot?-.24*go:rebound?-.22*high:contest?-.11:running?.14:cheer?-.11:defend?.055:dribble?.07:-.035;
-    const stride=defend?12:ready?6:dribble?7:-4*jump;
+    let bx=sway+(shot?-5*go:pass?6*go:dribble?5:running?4:7*reach);
+    let by=wave*1.8+dip-lift+(running?5-7*cycle*cycle:0);
+    let tilt=shot?-.24*go:rebound?-.22*high:contest?-.11:running?.14:cheer?-.11:defend?.055:dribble?.07:-.035;
+    let stride=defend?12:ready?6:dribble?7:-4*jump;
     const step=defend?wave*6:0;
+    const shuffle=slide&&!reduced?Math.sin(t*10+id*1.79):0;
+    if (call) {
+      tilt=-.075;
+    } else if (deny) {
+      bx+=9+wave*3;by+=6;tilt=.12;stride=14;
+    } else if (boxout) {
+      by+=11;tilt=-.12;stride=17;
+    } else if (pivot) {
+      bx-=4;by+=6;tilt=.04;
+    } else if (slide) {
+      bx+=shuffle*8;by+=9-3*Math.abs(shuffle);tilt=.07;
+    }
     c.save(); c.translate(x,y); c.scale(face*h/200,h/200); c.translate(0,-200);
     c.lineJoin="round"; c.lineCap="round";
     if (running) {
       runningLeg(s,bx+7,by+141,cycle,swing);
       runningLeg(s,bx-7,by+141,-cycle,-swing);
+    } else if (pivot) {
+      leg(s,bx+15,by+143,24,198,0,false);
+      leg(s,bx-15,by+143,-34+wave*7,194+wave*4,.14*wave,true);
+    } else if (slide) {
+      // Lead on the outside foot, then bring the trailing foot in.
+      const lead=Math.max(0,shuffle), trail=Math.max(0,-shuffle);
+      leg(s,bx+15,by+143,31+13*lead,198-6*lead,-.065*lead,false);
+      leg(s,bx-15,by+143,-31+11*trail,198-6*trail,.07*trail,true);
     } else {
       leg(s,bx+15,by+143,24+stride+step,198-lift+Math.min(0,step),-.025*jump,false);
       leg(s,bx-15,by+143,-23-stride+step,198-lift+Math.min(0,-step)-jump*4,-.16*jump,true);
@@ -326,9 +350,25 @@
       if (drive) {
         ballX=63+4*pump;ballY=122+4*wave;
         far=[42,108,ballX-3,ballY-16,true,1.88];
+      } else if (call) {
+        const hail=reduced?0:Math.sin(2*phase);
+        far=[49,73+cycle*3,61+hail*10,32+cycle*3,true,.19+.4*hail];
       } else {
         far=[46-34*pump,113+14*pump,58-21*pump,89+48*pump,false,.8];
       }
+    } else if (deny) {
+      far=[52,89,84,83+wave*8,true,1.06+wave*.22];
+      near=[-41,111,-49,90-wave*4,true,-.44];
+    } else if (boxout) {
+      far=[32,124,41,100,true,.28];
+      near=[-32,124,-36,101,true,-.12];
+    } else if (slide) {
+      far=[48,99-shuffle*6,73,90-shuffle*8,true,.88];
+      near=[-48,98+shuffle*6,-72,89+shuffle*8,true,-.82];
+    } else if (pivot) {
+      ballX=45+wave*4;ballY=112+wave*3;
+      far=[39,104,ballX+6,ballY-17,true,1.86];
+      near=[-17,130,ballX-13,ballY+15,true,1.02];
     } else if (contest) {
       far=[39,66,47,24,true,.04];
       near=[-45,65,-51,24,true,-.05];
@@ -361,15 +401,18 @@
       far=[43+12*push+7*throwUp,125-17*push-67*throwUp,ballX+1+9*throwUp,ballY+10+12*throwUp+8*follow,true,throwUp*(.45+1.1*follow)];
       near=[-21+41*push+52*throwUp,135-24*push-48*throwUp,ballX-17+6*throwUp,ballY+8+7*throwUp,true,.97+throwUp*(.45+.58*follow)];
     }
+    // Turn the body away on a pivot. Eyes stay up to find the next pass.
+    if (pivot) c.scale(-1,1);
     arm(s,20,99,...far,false);
-    jersey(s,face);
+    jersey(s,pivot?-face:face);
     c.save();
+    if (pivot) c.scale(-1,1);
     c.translate(shot?-4*go:-4*high,78); c.rotate(tilt+wave*.022); c.translate(0,-78);
     const blink=!reduced && (t+id*1.427)%3.81<.10;
-    head(id,s,blink||cheer,cheer||ready||pose==="idle",shot?2*go:contest?2:2*high);
+    head(id,s,blink||cheer,cheer||ready||call||pose==="idle",shot?2*go:contest||boxout?2:2*high);
     c.restore();
     arm(s,-21+turnShoulder,99,...near,true);
     c.restore();
-    return {x:x+face*(bx+ballX)*h/200,y:y+(by+ballY-200)*h/200};
+    return {x:x+face*(bx+(pivot?-ballX:ballX))*h/200,y:y+(by+ballY-200)*h/200};
   };
 })();

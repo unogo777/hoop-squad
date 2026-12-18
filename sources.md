@@ -4,17 +4,23 @@ The questions and answers are original, simplified practice situations. Junior c
 
 The 3v3 and 5v5 drills use two points for every basket and no game clock. The numbers tell you how many players are on each side. [Official FIBA 3x3](https://fiba3x3.com/docs/fiba-3x3-basketball-rules-interpretations-yellow-version.pdf#page=3) has its own scoring and timing rules. Team stars, passing goals and a larger green zone for open shots are practice incentives.
 
-## Making a play together
+## Coaching a match together
 
-[Basketball Australia’s guide to the first weeks of training](https://www.australia.basketball/news/4246422/new-parents-guide-to-the-first-weeks-of-training) describes passing out of pressure, changing position after a pass, and practising with three attackers against two defenders. In “Find a teammate” and “Find space”, the child chooses where the team has room to play. Passing to an open teammate is a tactical choice. A player can also shoot when guarded.
+Pick one question per game. Let your child point to a player and try an idea. These are choices, and a guarded player can still shoot. [FIBA’s guide for ages eight and nine](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=6) encourages learning through play.
 
-## Learning to defend
+### Start with 3v3
 
-Start with 3v3 so it’s easier to see who to guard, then try the same moves in 5v5. [FIBA’s mini-basketball manual](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=37) explains how smaller teams give children more chances to practise guarding one player.
+- **“Where could you run after you pass?”** Cut towards the hoop for a return pass. That’s a give-and-go. If the path closes, move out to make room. [FIBA’s passing and cutting diagrams](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=39)
+- **“Who did that defender leave?”** Drive towards the hoop. If a defender comes to help, pass to the teammate they left. If another defender arrives, look for one more pass. [Jr. NBA’s two-on-one game](https://jr.nba.com/basketball-practice-plans/rookie/page/7/)
+- **“Can you see your player and the ball?”** Step into the passing lane without grabbing. If your player catches the ball, move closer, slow down and put a hand straight up. [FIBA’s defence tips](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=32) and [Basketball Australia’s closeout guide](https://www.australia.basketball/news/4601222/closing-the-arc-three-point-defence-and-coach-development)
 
-- **Get back.** When the other team gets the ball, run back to protect your hoop. Find your player and keep the ball in sight.
-- **Stay in front.** If your player dribbles, slide between them and the hoop. Put your hands straight up when they shoot. [FIBA’s guide to adding defence](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=32) emphasises staying in position and avoiding grabs.
-- **Find the rebound.** After a miss, keep your spot between your player and the hoop, watch where the ball goes and try to catch it. Look for an open teammate. [Basketball Australia’s defence guide](https://www.australia.basketball/news/4601222/closing-the-arc-three-point-defence-and-coach-development) encourages praising a well-defended shot even when the shooter scores.
+### Try it on the full court in 5v5
+
+- **“Who can catch the first pass?”** Get between your player and the hoop, then catch the rebound with two hands. If a defender blocks the pass ahead, pivot and look for a teammate nearby. [USA Basketball’s rebound and outlet drill](https://www.usab.com/news/2014/01/defensive-rebounding)
+- **“How many defenders are back?”** With two runners against one defender, spread out. If the defender stops the ball, pass. If they stay with the runner, take the open shot. [FIBA’s fast-break diagrams](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=43)
+- **“Who needs help?”** Run back to protect your hoop. If a dribbler gets past a teammate, step across to help. Return to your player when your teammate catches up. [Basketball Australia’s team drills](https://www.australia.basketball/news/4246422/new-parents-guide-to-the-first-weeks-of-training)
+
+After a miss, give credit for the play. Try “I saw you find Maya when she was free. Good pass!”
 
 ## Rules in the game
 
