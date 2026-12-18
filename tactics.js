@@ -73,7 +73,7 @@
     if(id==='drive'||id==='kick'){
       def(0,.025,.705);
       if(step===0){
-        cue('Tap an arrow to drive or a teammate to pass. Where is the space?','The middle is clear. Tap the arrow straight ahead to drive.');
+        cue('Tap a target to drive or a teammate to pass. Where is the space?','The middle is clear. Tap the round target straight ahead.');
         floor(.33,.495,'Drive down the middle',1,'','run');
         floor(full?.46:.28,full?.385:.245,'Drive towards the wing',null,'Your teammate needs that space. Use the empty middle.','run');
         pass(-1,null,'Both wings are guarded. Look at the gap in the middle.');
@@ -210,9 +210,9 @@
       }else if(step===1){
         atk(0,.353,.495);def(0,.621,.492);
         route(owner,.612,s.variant?.686:.314,'drive');
-        cue('Red changes direction! Which shield cuts off the new path?','Watch the orange arrow. Slide across the path, without reaching.');
+        cue('Red changes direction! Which shield cuts off the new path?','Watch the orange path. Slide across it without reaching.');
         floor(.775,s.variant?.675:.312,'Slide towards the drive',2);
-        floor(.775,s.variant?.312:.675,'Slide away from the drive',null,'Red is going the other way. Follow the arrow.');
+        floor(.775,s.variant?.312:.675,'Slide away from the drive',null,'Red is going the other way. Follow the orange path.');
       }else{
         atk(0,.509,s.variant?.64:.36);def(0,.736,s.variant?.558:.442);
         contest(0,'You stayed in front! Time Hands up in green.');
@@ -283,7 +283,7 @@
       if(!step){
         route(a(1),.826,.55,'drive');
         cue('A shot is coming. Tap the red runner going for the rebound.',
-          'Follow the arrow. '+A(1)+' is running to the rim.');
+          'Follow the orange path. '+A(1)+' is running to the rim.');
         pick([a(0),a(1),a(2)],a(1),1,'Find','Look for the runner heading to the basket, away from the ball.');
       }else if(step===1){
         mark=d(1);

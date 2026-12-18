@@ -144,15 +144,11 @@ window.createCourt = function (canvas, park, hits) {
     c.stroke();c.rotate(-a);
     oval(-.45,-.61,.19,.083,'#fffad4');c.restore();
   }
-  function tag(x,y,str,bgColor,fg,arrow=false){
+  function tag(x,y,str,bgColor,fg){
     c.font=Math.max(14,21*u)+'px Lilita, sans-serif';
     const pad=Math.max(8,u*14),width=c.measureText(str).width+2*pad,height=Math.max(23,32*u);
     y+=height/2;x=Math.max(width/2+2,Math.min(w-width/2-2,x));
     box(x-width/2,y-height/2,width,height,height*.44,bgColor,ink,2.8*u);
-    if(arrow){
-      path(bgColor,ink,2.8*u,x-8*u,y+height/2-1,x,y+height/2+9*u,x+8*u,y+height/2-1);
-      path(null,bgColor,3*u,x-8*u,y+height/2-1,x+8*u,y+height/2-1);
-    }
     c.fillStyle=fg;c.textBaseline='middle';c.textAlign='center';c.fillText(str,x,y+1.3*u);
   }
   function positions(s){
@@ -281,11 +277,7 @@ window.createCourt = function (canvas, park, hits) {
       const {x,y,h:ht}=p[i],me=i===s.owner;
       tag(x,y+ht*.106,names[i],me?yellow:'#fff',ink);
       if(!me&&idle&&s.open===i&&s.showOpen)
-        tag(x,y-ht-Math.max(42,60*u)+(reduced?0:3*u*Math.sin(5*t)),'Open!','#64ffc2',ink,true);
-      else if(me&&idle){
-        const b=y-ht-u*(15+(reduced?0:4*Math.sin(t*4)));
-        path(yellow,ink,3*u,x-u*14,b-u*16,x+u*14,b-u*16,x,b,x-u*14,b-u*16);
-      }
+        tag(x,y-ht-Math.max(36,50*u),'Open!','#64ffc2',ink);
     }
   }
   park.addEventListener('load',resize);
