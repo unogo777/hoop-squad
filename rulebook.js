@@ -57,8 +57,8 @@
       full ?
       ['Restart','Throw it in','After a basket, the other team throws in from behind the end line. Pass onto the court within 5 seconds. Stay out until you let go.',
         'White scores. Whose ball is it?', ['White’s','Red’s'], 1, 'Red throws in behind the end line.'] :
-      ['Restart','Take it out','After a basket, the other team starts on the court under the hoop. Give them space in the little half-circle. They must get the ball past the arc.',
-        'White scores. Where does Red start?', ['Under the hoop','Out of bounds'], 0, 'Start under the hoop and clear the ball.'],
+      ['Restart','Make it, take it','In our 3v3 game, the team that scores keeps the ball. Go outside the curved line. Tap Check to get the ball from a defender.',
+        'White scores. Where does White start again?', ['Outside the arc','Under the hoop'], 0, 'White gets the check outside the arc.'],
       full ?
       ['Lines','Backcourt','Get the ball and both feet across halfway in 8 seconds. Once your team controls it there, keep it on that side. The middle line counts as backcourt.',
         'You’ve crossed. Where can you dribble?', ['Back over the line','Towards the hoop'], 1, 'Keep the ball in the front half.'] :
@@ -91,7 +91,7 @@
         court+player(39,50)+player(87,50,true)+arrow('M76 50H51',51,50,true)+ball(73,40),
       court+num(49,73,full?3:2)+num(96,60,full?2:1),
       full?court+player(135,71,true)+player(76,74,true)+arrow('M125 71L88 74',88,74,true)+ball(115,68):
-        court+player(114,50,true)+player(43,50,true)+arrow('M101 50L56 50',56,50,true)+ball(95,39),
+        court+'<path d="M115 13A40 40 0 0 0 115 87" stroke="#59ffb7" stroke-width="3"/>'+player(47,50)+player(90,50,true)+arrow('M79 50H59',59,50,true)+ball(53,36),
       full?'<path d="M61 0V100" stroke="#fff" stroke-width="3"/><circle cx="61" cy="50" r="22" stroke="#fff" stroke-opacity=".5" stroke-width="1.8"/>'+
         player(82,50)+ball(89,38)+arrow('M95 50H125',125,50)+'<path d="M24 40L44 60M24 60L44 40" stroke="#ff7a6e" stroke-width="6"/>':
         court+player(97,55)+player(35,50)+arrow('M84 55L48 50',48,50,true)+ball(49,39),

@@ -367,13 +367,22 @@ window.createArena = function(canvas,park,targets,choose) {
   }
   // A pass travels on the same segment used to check for an interception.
   // Only its vertical displacement curves, rising slightly above chest height.
-  function chestPass(s,k,hand){
+  function chestPass(s,k,hand,catchHand){
     const m=s.motion,release=m.release??.19;
+    const short=steps&&m.cut<.36;
     const at=q=>{
       const x=mix(m.origin.x,m.target.x,q),y=mix(m.origin.y,m.target.y,q);
       const base=project(x,y),height=playerHeight(y);
-      const z=.524+.225*q*(1-q);
-      return {x:base.x,y:base.y-height*z,ground:base.y,r:Math.max(8,height*(full?.135:.123))};
+      const z=short?.465:.524+.41*q*(1-q);
+      const a={x:base.x,y:base.y-height*z,ground:base.y,r:Math.max(8,height*(full?.135:.123))};
+      // Meet the reaching hands at the end of the flight. The sprite can
+      // be a little to one side of its floor point in a crowded lane.
+      if(catchHand&&(short||q>.72)){
+        const t=short?q:clamp((q-.72)/.28);
+        const reach=t*t*(3-2*t);
+        a.x=mix(a.x,catchHand.x,reach);a.y=mix(a.y,catchHand.y,reach);
+      }
+      return a;
     };
     if(k<release){
       // The hand reaches forward during the push. Bring the rendered centre
@@ -414,7 +423,9 @@ window.createArena = function(canvas,park,targets,choose) {
     const hand=hands[s.owner],owner=p[s.owner],m=s.motion;
     const r=Math.max(8,owner.h*(full?.135:.123));
     let x=hand.x,y=hand.y,angle=-.5,rad=r;
-    if(live&&s.phase==='pass'&&m.origin&&m.target){chestPass(s,k,hand);return}
+    if(live&&s.phase==='pass'&&m.origin&&m.target){
+      chestPass(s,k,hand,roles[m.receiver]?.pose==='catch'?hands[m.receiver]:null);return
+    }
     if(live&&(!m||liveRelease?.motion!==m))liveRelease=null;
     if(['dribble','drive'].includes(roles[s.owner].pose)){
       if(live){
@@ -647,7 +658,8 @@ window.createArena = function(canvas,park,targets,choose) {
       if(own&&k<release+.255){
         pose='pass';progress=k<release?.55*k/release:.55+.45*clamp((k-release)/.255);
         const dest=s.motion.target;
-        face=dest&&s.motion.origin?(dest.x>s.motion.origin.x?1:-1):p[to].x>p[i].x?1:-1;
+        const dx=dest&&s.motion.origin?dest.x-s.motion.origin.x:0;
+        face=Math.sign(dx)|| (p[to].x>p[i].x?1:-1);
       }else if(i===to&&k>.57){
         pose='catch';progress=clamp((k-.57)/.43);face=ballSide;
       }else if(own)pose=running?'run':'ready';
@@ -780,7 +792,7 @@ window.createArena = function(canvas,park,targets,choose) {
         return [q.x,q.y];
       });
       highlight(segment,gold);
-    }else if(s.clearing&&clearArc){
+    }else if((s.clearing||checkPlay(s))&&clearArc){
       // Leave the line behind the glass backboard.
       c.save();c.beginPath();c.rect(0,0,rim.x+.44*rim.r,h);
       c.rect(rim.x+.44*rim.r,rim.y+rim.r,w,h);c.clip();
@@ -825,7 +837,8 @@ window.createArena = function(canvas,park,targets,choose) {
     if(scored)celebrate(rim,k);
     const guide=s.guide&&guideSpot(s,p);
     stepGuide=steps?guide:null;
-    const free=i=>i!==s.user&&i===s.hintKid&&!s.red&&['play','ready','inbound'].includes(s.phase);
+    const free=i=>i!==s.user&&(i===s.hintKid||steps&&i===s.passTarget)&&!s.red&&
+      !s.motion&&['play','ready','inbound'].includes(s.phase);
     const carrying=['ready','play','aim'].includes(s.phase)||
       steps&&(s.phase==='inbound'||s.phase==='free')||
       s.phase==='pass'&&k<(s.motion.release??.19)||s.phase==='shot'&&k<.3245;

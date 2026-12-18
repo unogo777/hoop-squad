@@ -173,9 +173,60 @@ window.createMatches = function(ui) {
   button('showHint',()=>live.active()?live.hint():hint());
   button('playbook',()=>live.active()?live.book():book());
   function read(){speak(s.phase==='aim'?$('timing').textContent:s.message,true)}
+  // Plan between the fixed teaching positions. A moving player goes around
+  // someone who is planted, while two runners share the detour.
+  function routesBetween(from,to,kind){
+    const scale=s.full?1.86:1.04,count=s.full?40:24;
+    const speed=from.map((p,i)=>Math.hypot((to[i].x-p.x)*scale,to[i].y-p.y));
+    if(!speed.some(Boolean))return [from,to];
+    const release=kind==='pass'?.2:kind==='shot'?.25:0;
+    const frames=map(count+1,k=>from.map((p,i)=>{
+      const t=k/count,a=i===s.owner?Math.max(0,(t-release)/(1-release)):t;
+      return xy(mix(p.x,to[i].x,a),mix(p.y,to[i].y,a));
+    }));
+    const pairs=[];
+    for(let i=1;i<from.length;i++)for(let j=0;j<i;j++){
+      if(!speed[i]&&!speed[j])continue;
+      const x=(from[i].x-from[j].x)*scale,y=from[i].y-from[j].y;
+      const u=(to[i].x-to[j].x)*scale,v=to[i].y-to[j].y;
+      const gap=Math.min(.126,Math.hypot(x,y),Math.hypot(u,v));
+      // Use a consistent passing side even for two kids swapping places.
+      const length=Math.hypot(u-x,v-y);
+      const sign=x*v-y*u<0?-1:1;
+      const nx=length?sign*(v-y)/length:1,ny=length?sign*(x-u)/length:0;
+      pairs.push({i,j,gap,nx,ny});
+    }
+    // Smooth the paths between checks. First choose which side to pass on,
+    // then resolve any remaining crowding by the shortest distance.
+    for(let sweep=0;sweep<25;sweep++)for(let k=1;k<count;k++){
+      const p=frames[k],before=frames[k-1],after=frames[k+1];
+      const weight=i=>i===s.owner&&k/count<=release?0:speed[i];
+      for(let i=0;i<p.length;i++)if(weight(i)){
+        p[i].x=(before[i].x+2*p[i].x+after[i].x)*.25;
+        p[i].y=(before[i].y+2*p[i].y+after[i].y)*.25;
+      }
+      for(const {i,j,gap,nx,ny} of pairs){
+        const a=p[i],b=p[j],dx=(a.x-b.x)*scale,dy=a.y-b.y;
+        if(dx*dx+dy*dy>=gap*gap)continue;
+        const w=weight(i)+weight(j);
+        if(!w)continue;
+        const d=Math.hypot(dx,dy),steer=sweep<4||!d;
+        const u=steer?nx:dx/d,v=steer?ny:dy/d;
+        const push=gap-dx*u-dy*v,share=weight(i)/w;
+        a.x+=u*push*share/scale;a.y+=v*push*share;
+        b.x-=u*push*(1-share)/scale;b.y-=v*push*(1-share);
+      }
+      for(const q of p){
+        q.x=Math.min(.955,Math.max(.045,q.x));
+        q.y=Math.min(.938,Math.max(.062,q.y));
+      }
+    }
+    return frames;
+  }
   function animate(kind,duration,to,then,{receiver=-1,message='',result='',focus=s.camera}={}){
     const from=copy(s.p);
     s.motion={kind,duration:reduced?duration*.75:duration,from,to,then,receiver,startFocus:s.camera,focus};
+    s.motion.path=routesBetween(from,to,kind);
     s.options=[];s.routes=[];s.button='';s.result=result;s.help=false;
     if(message)s.message=message;
     setPhase(kind);hud();
@@ -183,7 +234,9 @@ window.createMatches = function(ui) {
   function advance(){
     const m=s.motion,t=Math.min(1,s.age/m.duration),a=t*t*(3-2*t);
     s.camera=mix(m.startFocus,m.focus,a);
-    s.p=m.to.map((p,i)=>xy(mix(m.from[i].x,p.x,a),mix(m.from[i].y,p.y,a)));
+    const at=a*(m.path.length-1),k=Math.min(m.path.length-2,Math.floor(at));
+    const left=m.path[k],right=m.path[k+1];
+    s.p=left.map((p,i)=>xy(mix(p.x,right[i].x,at-k),mix(p.y,right[i].y,at-k)));
     if(t===1){
       s.p=copy(m.to);
       if(m.receiver>=0){s.owner=m.receiver;sfx.play('catch')}
@@ -237,6 +290,21 @@ window.createMatches = function(ui) {
       animate(s.red?'slide':'sprint',.73,b.p,done,{message:msg});
     }
   }
+  // A blocked move stops at the first occupied spot. Keep the child on the
+  // chosen line instead of automatically finding a way past a defender.
+  function stopShort(dest,i){
+    const a=s.p[i],scale=s.full?1.86:1.04;
+    const dx=(dest[i].x-a.x)*scale,dy=dest[i].y-a.y,len=Math.hypot(dx,dy);
+    if(!len)return;
+    let travel=len;
+    for(let j=0;j<dest.length;j++)if(i!==j){
+      const x=(dest[j].x-a.x)*scale,y=dest[j].y-a.y;
+      const along=(x*dx+y*dy)/len,across=(x*dy-y*dx)/len;
+      if(along>0&&Math.abs(across)<.12)
+        travel=Math.min(travel,Math.max(0,along-Math.sqrt(.12**2-across**2)));
+    }
+    dest[i]=xy(a.x+dx*travel/(len*scale),a.y+dy*travel/len);
+  }
   function mistake(o){
     const text=o.why||'Look again. Find the gap.';
     const original={
@@ -253,12 +321,13 @@ window.createMatches = function(ui) {
     let receiver=-1;
     if(whitePass){
       // The defender nearest the passing lane, sometimes a helper, can cut it off.
-      const t=dest[o.kid],a=dest[s.owner],scale=s.full?2:1;
+      const t=dest[o.kid],a=dest[s.owner],scale=s.full?1.86:1.04;
       const dx=(t.x-a.x)*scale,dy=t.y-a.y;
+      const margin=Math.min(.5,.12/Math.hypot(dx,dy));
       let best=Infinity,spot;
       for(let j=s.n;j<dest.length;j++){
         const p=dest[j];
-        const u=Math.max(.29,Math.min(.87,((p.x-a.x)*scale*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));
+        const u=Math.max(.29,margin,Math.min(.87,1-margin,((p.x-a.x)*scale*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));
         const q=xy(mix(a.x,t.x,u),mix(a.y,t.y,u));
         const distance=Math.hypot(scale*(p.x-q.x),p.y-q.y);
         if(distance<best){best=distance;spot=q;receiver=j}
@@ -269,6 +338,7 @@ window.createMatches = function(ui) {
       const t=dest[s.phase==='rebound'?s.rebounder:o.kid>=s.n?o.kid:s.owner];
       dest[i]=xy(mix(dest[i].x,t.x,.62),mix(dest[i].y,t.y,.62));
     }
+    stopShort(dest,whitePass?receiver:i);
     const lose=!s.practice&&s.wrong>=2&&s.phase!=='rebound';
     animate(whitePass?'pass':s.red?'slide':'sprint',.87,dest,()=>{
       // An intercepted pass ends the possession on the first catch.
@@ -341,7 +411,20 @@ window.createMatches = function(ui) {
     if(red||!s.full&&!live){
       const ready=()=>animate('sprint',s.full?1.12:.81,b.p,()=>show(b),{
         focus:s.full?-1:0,message:red?'Red ball! Get back and find your player.':'White ball! Spread out and look for space.'});
-      if(!s.full){ready();return}
+      if(!s.full){
+        if(live){ready();return}
+        // After a make, hold the ball at the top before running the new play.
+        // At y=.5 the arc is at x=.402 in this half-court view.
+        const top=[[.231,.5],[.5,.165],[.49,.82]],guards=[[.474,.49],[.71,.19],[.654,.735]];
+        s.p=map(2*s.n,i=>{
+          const slot=s.cast.indexOf(i%s.n);
+          const [x,y]=((i>=s.n)===red?top:guards)[slot];
+          return xy(x,s.flip?1-y:y);
+        });
+        s.mode='Make it, take it';
+        animate('reset',1.28,copy(s.p),ready,{message:(red?'Red':'White')+' starts again outside the arc.'});
+        return;
+      }
       animate('reset',.85,transition(),ready,{focus:0,message:'Sprint back to protect the left hoop!'});
     }else{
       animate('reset',.94,transition(),outlet,{focus:0,message:s.full?'White ball! Eyes up for the break.':'Take the ball beyond the arc first.'});
@@ -418,6 +501,7 @@ window.createMatches = function(ui) {
       // Keep the nearest opponent outside the player who has boxed out.
       for(let i=0;i<dest.length;i++)if(i!==s.rebounder&&near(i)<.215){
         dest[i].x+=s.full&&s.red?.105:s.full?-.105:-.18;
+        stopShort(dest,i);
       }
     }
     animate('shot',1.24,dest,land,{message:message||(s.red?'Hands straight up. Give the shooter room!':'Follow the shot!')});
@@ -442,7 +526,7 @@ window.createMatches = function(ui) {
       if(s.open===s.owner)award();
     }
     const msg=!s.full&&!s.practice&&Math.max(s.us,s.them)<s.goal?
-      (s.red?'Make it, take it. Red scored and starts again!':'Make it, take it. White scored and starts again!'):
+      (s.red?'Red':'White')+' scored! Start again outside the arc.':
       s.red?'Red scored. Take a breath and try again!':
       s.open!==s.owner?'Tough shot! An open look is easier.':s.passes?'Your pass set up the basket!':'You found space and scored!';
     speak(msg);

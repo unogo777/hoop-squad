@@ -258,7 +258,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     dialog('Time out',para(n+'v'+n+' · White '+s.us+' · Red '+s.them)+stats()+
       (s.steps?'<p class="fine">'+(s.short?'Practice · ':'')+game.period()+' · '+game.clockLabel()+' · Fouls '+s.teamFouls.join(' – ')+
         (s.full?' · Next arrow '+(s.ap===null?'?':s.ap?'Red':'White'):'')+'</p>':
-        '<p class="fine">House rules · First to '+s.goal+' · '+(s.full?'Attack right.':'Scorers keep the ball.')+'</p>')+
+        '<p class="fine">House rules · First to '+s.goal+' · '+(s.full?'Attack right.':'Scorers restart outside the arc.')+'</p>')+
       btn('resume',icon('play')+' Resume'+(s.locked?' as '+s.names[s.user]:''),'primary')+
       row(btn('pickPlayer','Pick a player')+btn('howLive','Controls'))+
       (s.steps?row(btn('rules','Rules')+btn('stepPlays','Playbook')+btn('guided','Guided')):btn('guided','Guided game'))+

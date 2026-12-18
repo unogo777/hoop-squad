@@ -8,7 +8,9 @@ The full clock uses [FIBA’s 2026 basketball rules](https://assets.fiba.basketb
 
 **5v5** uses four 10-minute quarters, 5-minute overtimes, an opening jump, alternating possession, 2- and 3-point baskets and 1-point free throws. Watch for endline throw-ins, the 5-second throw-in limit, 8 seconds to cross halfway, backcourt returns and the 24-second shot clock. An attacking rebound after a rim hit gives 14 seconds. See articles 8–12, 16–17, 26–30, 34, 40–41 and 49–50.
 
-**3x3** uses one 10-minute period, a 12-second shot clock, a coin flip and a check at the top of the arc. A basket scores 1 or 2, and a free throw scores 1. Reach 21 in regulation or lead at time. In overtime win by scoring 2 more points first. After a basket, give the opponents room under the hoop to clear the ball. See [sections 4–9](https://fiba3x3.basketball/docs/FIBA-3x3-Basketball-Rules-Short.pdf#page=3) and [FIBA interpretations](https://fiba3x3.basketball/docs/fiba-3x3-basketball-rules-interpretations-yellow-version.pdf).
+**3x3** uses one 10-minute period, a 12-second shot clock, a coin flip and a check at the top of the arc. A basket scores 1 or 2, and a free throw scores 1. Reach 21 in regulation or lead at time. In overtime win by scoring 2 more points first. See [sections 4–9](https://fiba3x3.basketball/docs/FIBA-3x3-Basketball-Rules-Short.pdf#page=3) and [FIBA interpretations](https://fiba3x3.basketball/docs/fiba-3x3-basketball-rules-interpretations-yellow-version.pdf).
+
+**Our 3v3 house rule** changes the restart after a basket. The scoring team gets a new check outside the arc and a fresh 12 seconds. Steals and defensive rebounds still require clearing the ball beyond the arc.
 
 Both formats include interceptions, fouls, bonus free throws, rebounds, the 3-second key and closely guarded counts. Footwork is automatic. Trying to restart a gathered dribble turns the ball over. Player locations approximate foot position. Contact, substitutions and elapsed time are simplified. Tournament administration, coach time-outs, video reviews, misconduct sanctions and rare referee rulings are outside this simulation.
 
@@ -22,7 +24,7 @@ Choose a White jersey in 3v3 or 5v5. Ask “Can you get where your teammate can 
 
 **Two dribbles** is a practice challenge we added to encourage passing and movement away from the ball. Both teams can pass immediately, take one bounce or take two. When a player gathers the ball, practise turning on one foot and looking up. The two-bounce limit belongs to this game and is separate from the double-dribble rule described below.
 
-Our half-court house rule is **make it, take it**. The team that scores starts the next possession. After a steal or a defensive rebound inside the arc, the new team must get the ball outside before shooting. In 5v5, the other team gets the ball after a basket. The live version handles dribbling automatically and keeps players inside the boundaries. The guided games let children stop and think through one choice at a time.
+Our half-court house rule is **make it, take it**. The team that scores starts the next possession outside the arc. After a steal or a defensive rebound inside the arc, the new team must get the ball outside before shooting. In 5v5, the other team gets the ball after a basket. The live version handles dribbling automatically and keeps players inside the boundaries. The guided games let children stop and think through one choice at a time.
 
 Pick one question per game. Let your child point to a player and try an idea. These are choices, and a guarded player can still shoot. [FIBA’s guide for ages eight and nine](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=6) encourages learning through play.
 

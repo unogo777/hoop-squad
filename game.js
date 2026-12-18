@@ -80,7 +80,7 @@
       tip('play','<b>Tap a white teammate to pass.</b> Look for space away from red players. Open shots are easier!')+
       tip('star','<b>Play drills.</b> Follow the coach to earn stars. Find Shootaround and Team streak in Badges.')+
       tip('ball','<b>Step by step.</b> Pick one player. Tap an arrow to move or dribble. The clocks wait for you. Tap Rules to learn as you play.')+
-      tip('cup','<b>Free play.</b> Move with the stick. Our house rules allow two dribbles per catch. In free 3v3, scorers keep the ball.')+
+      tip('cup','<b>Free play.</b> Move with the stick. Try two dribbles per catch. In all 3v3 games, the scoring team starts again outside the arc.')+
       btn('voice',icon(save.voice?'sound':'muted')+' Coach voice '+(save.voice?'on':'off'))+
       btn('gotIt','Got it!','primary'),back);
     button('voice',()=>{
