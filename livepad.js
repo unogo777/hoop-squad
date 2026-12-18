@@ -37,24 +37,40 @@ window.createLivePad = function(match, actions) {
     <div id="liveButtons">
       <button id="livePass">
         <svg viewBox="0 0 44 32" aria-hidden="true">
-          <g class="onBall">
+          <g data-icon="pass">
             <path d="M3 10H13M6 16H11M1 22H13" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
             <use href="#i-ball" x="14" width="29" height="29" y="1.5"/>
           </g>
-          <path class="onGuard" d="M6 12A15 15 0 0 1 32 7L36 12M36 3V12H27M38 20A15 15 0 0 1 12 25L8 20M8 29V20H17"
+          <path data-icon="switch" d="M6 12A15 15 0 0 1 32 7L36 12M36 3V12H27M38 20A15 15 0 0 1 12 25L8 20M8 29V20H17"
             fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <g data-icon="cut" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M7 26 26 18 15 9 37 5M29 1.8 39 5 32 13" stroke-width="3.6"/>
+            <circle cx="7" cy="26" r="4.5" fill="white" stroke-width="2.5"/>
+            <circle cx="35" cy="23" r="4.8" fill="#ff515c" stroke-width="2.5"/>
+          </g>
+          <g data-icon="match" stroke="currentColor" stroke-linejoin="round" stroke-width="2.6">
+            <path fill="#f64b57" d="M23 5 28 3Q31 11 35 3L40 5Q38 11 42 13V28H22V13Q26 11 23 5Z"/>
+            <path fill="white" d="M4 5 9 3Q13 11 17 3L22 5Q20 11 24 13V29H2V13Q6 11 4 5Z"/>
+            <path fill="none" d="M10 14H16L12 24" stroke-width="3.4"/>
+            <path d="M29 14H35V23H29M29 18.5H35" fill="none" stroke="white" stroke-width="2.2"/>
+          </g>
         </svg>
         <span>Pass</span>
       </button>
       <button id="liveAction">
         <svg viewBox="0 0 44 32" aria-hidden="true">
-          <g class="onBall">
+          <g data-icon="shoot">
             <path d="M4 17 9 12M5 26 10 21M10 31 16 25" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
             <use href="#i-ball" x="11" width="30" height="30" y="1"/>
           </g>
-          <g class="onGuard" stroke-linejoin="round">
+          <g data-icon="guard" stroke-linejoin="round">
             <path d="M22 1 36 6V15Q36 24 22 31Q8 24 8 15V6Z" fill="#2e6be5" stroke="currentColor" stroke-width="2.5"/>
             <path d="M12 9 22 5V26Q12 20 12 15Z" fill="#73e9ff"/>
+          </g>
+          <g data-icon="call" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+            <path fill="white" d="M16 26C12 24 11 20 8 17Q7 13 11 14L15 17V7Q15 3 19 5L20 12V4C20 .7 25 .7 25 4V12L26 6Q27 3 30 5V14L32 10Q35 8 35 12C35 20 33 23 30 26Z"/>
+            <path fill="#4aa4ff" d="M16 25H30V30H16Z"/>
+            <path fill="none" d="M17 19Q20 16 24 17M9 9 6 6M34 5 37 2M39 10 42 9"/>
           </g>
         </svg>
         <span>Shoot</span>
@@ -126,28 +142,41 @@ window.createLivePad = function(match, actions) {
   pad.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('blur', e => releases.forEach(release => release(e)));
 
-  let lastGuard, lastAim, lastBand, lastBounces, lastPickup, lastRed;
+  let lastGuard, lastAim, lastBand, lastBounces, lastPickup, lastHolder;
   function text(node, value) {
     if (node.textContent !== value) node.textContent = value;
+  }
+  function command(button,name) {
+    if (button.dataset.command === name) return;
+    button.dataset.command = name;
+    for (const icon of button.querySelectorAll('[data-icon]'))
+      icon.style.display = icon.dataset.icon === name ? '' : 'none';
   }
   function showDribbles(s,playing) {
     if (dribbles.hidden === playing) dribbles.hidden = !playing;
     if (!playing) return;
     const count = s.bounces || 0, pivot = !!s.pickedUp;
-    if (lastBounces === count && lastPickup === pivot && lastRed === s.red) return;
+    const own = s.owner === s.user && !s.red;
+    const holder = own ? 'You' : s.names?.[s.owner] || (s.red ? 'Red' : 'White');
+    if (lastBounces === count && lastPickup === pivot && lastHolder === holder) return;
     lastBounces = count;
     lastPickup = pivot;
-    lastRed = s.red;
-    text(dribbleLabel,pivot ? (s.red ? 'Red pivots' : 'Pivot') : 'Dribbles');
+    lastHolder = holder;
+    text(dribbleLabel,pivot ? holder+' · Pivot' : (own ? 'Your' : holder+'’s') + ' dribbles');
     text(dribbleCount,count + ' / 2');
     balls.forEach((ball,i) => ball.classList.toggle('used',i < count));
     dribbles.classList.toggle('pickedUp',pivot);
-    dribbles.setAttribute('aria-label',(s.red ? 'Red' : 'Blue') + ' used ' + count +
-      ' of 2 dribbles.' + (pivot ? ' Pivot, pass or shoot.' : ''));
+    dribbles.setAttribute('aria-label',holder + ' used ' + count +
+      ' of 2 dribbles.' + (pivot ? ' ' + holder + ' can pivot, pass or shoot.' : ''));
   }
   function show(s) {
     const aiming = s.phase === 'aim', defence = !!s.red;
     const playing = s.phase === 'ready' || s.phase === 'play';
+    const locked = s.locked === true;
+    // The simulation retains the passer as owner until the catch. Preview the
+    // off-ball controls during that flight, then enable them on the catch.
+    const offBall = locked && !defence && !aiming && (s.owner !== s.user ||
+      (s.phase === 'pass' && s.motion?.receiver !== s.user));
     showDribbles(s,playing);
     const active = playing || aiming || (defence && (s.phase === 'pass' || s.phase === 'shot'));
     if (canAct !== active || canPass !== playing) {
@@ -168,8 +197,13 @@ window.createLivePad = function(match, actions) {
     }
     const side = defence ? 'defence' : 'attack';
     if (pad.dataset.side !== side) pad.dataset.side = side;
-    text(passLabel,defence ? 'Switch' : 'Pass');
-    text(actionLabel,aiming ? (s.tapAim ? 'Tap!' : 'Release') : defence ? 'Guard' : 'Shoot');
+    command(pass,defence ? (locked ? 'match' : 'switch') : offBall ? 'cut' : 'pass');
+    command(action,defence ? 'guard' : offBall ? 'call' : 'shoot');
+    text(passLabel,defence ? (locked ? 'Match up' : 'Switch') : offBall ? 'Cut' : 'Pass');
+    text(actionLabel,aiming ? (s.tapAim ? 'Tap!' : 'Release') : defence ? 'Guard' : offBall ? 'Call' : 'Shoot');
+    action.classList.toggle('calling',offBall && s.callTime > 0);
+    action.classList.toggle('openLane',offBall && playing && s.passReady);
+    pass.classList.toggle('running',locked && (offBall || defence) && s.runTime > 0);
     if (!aiming) {
       text(mode,s.mode || (defence ? 'Defence' : 'Offence'));
       text(message,s.message || '');

@@ -6,6 +6,8 @@ The 3v3 and 5v5 drills use two points for every basket and no game clock. The nu
 
 ## Coaching a match together
 
+Choose a White jersey in 3v3 or 5v5. Ask “Can you get where your teammate can see you?” Let the child move with the stick or tap **Cut**. The green **Call** button shows a clear path for a pass. If a defender moves into the way, the teammate can choose a different play. Try again after passing. On defence, look for the red player with the gold shield.
+
 **Two dribbles** is a practice challenge we added to encourage passing and movement away from the ball. Both teams can pass immediately, take one bounce or take two. When a player gathers the ball, practise turning on one foot and looking up. The two-bounce limit belongs to this game and is separate from the double-dribble rule described below.
 
 Our half-court house rule is **make it, take it**. The team that scores starts the next possession. After a steal or a defensive rebound inside the arc, the new team must get the ball outside before shooting. In 5v5, the other team gets the ball after a basket. The live version handles dribbling automatically and keeps players inside the boundaries. The guided games let children stop and think through one choice at a time.

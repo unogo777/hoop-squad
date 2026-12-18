@@ -56,7 +56,7 @@
         const x = i * step, cx = x + step * .5;
         shape([[x,0],[cx,.25*sky],[x+step,0]], null, '#171a49', 8*u);
         if (i % 3) {
-          const color = i < 6 ? '#3859b0' : '#b34366', k = Math.min(step*.26,sky*.16);
+          const color = i < 6 ? '#fbfcff' : '#b34366', k = Math.min(step*.26,sky*.16);
           shape([[cx-k,0],[cx+k,0],[cx+k,sky*.32],[cx,sky*.41],[cx-k,sky*.32]], color, ink, 3*u);
           shape([[cx-k,sky*.26],[cx,sky*.35],[cx+k,sky*.26]], null, '#fec353', 4*u);
         }
@@ -72,7 +72,7 @@
           // Dim upper seats and small breaks for the aisles.
           if (Math.abs((x/w-.5) * 5 - Math.round((x/w-.5)*5)) < .049) continue;
           const cy = y + size * (random()-.5);
-          const team = x < w/2 ? '#5286f3' : '#ea6480';
+          const team = x < w/2 ? '#f4f3ef' : '#ea6480';
           const shirt = pick([team,team,'#725bbe','#ffbc5c','#a0b4f6','#484392']);
           const face = pick(['#efae8d','#a56160','#ffcea4','#cb856d']);
           if (random() < .28) {
@@ -99,8 +99,8 @@
       // Illuminated cushion panels at courtside.
       rect('#131440', 0, .85*sky, w, .16*sky);
       for (let i=0; i<10; i++) {
-        const x=i*w/10, color=i<5?'#53bfff':'#ff7d79';
-        rect(i<5?'#273c8a':'#672b60', x+2*u, sky*.869, .1*w-4*u, sky*.105);
+        const x=i*w/10, color=i<5?'#fff':'#ff7d79';
+        rect(i<5?'#272852':'#672b60', x+2*u, sky*.869, .1*w-4*u, sky*.105);
         rect(color, x+2*u, sky*.869, .1*w-4*u, 2*u);
         for (let j=-1; j<=1; j++) {
           const cx=x+.05*w+j*7*u;
@@ -149,7 +149,7 @@
       }
     }
     function key(dir) {
-      const base=dir>0?1:0, side=dir>0?'#c84760':'#3654b6';
+      const base=dir>0?1:0, side=dir>0?'#c84760':'#e4e5ef';
       const hoop = full?.09:.12, length = full?.227:.408, rx = full?.064:.128;
       const line = full?'#fff9dded':'#fff5e5ed';
       const mark = (points, fill, stroke=line, size=lw) =>
@@ -158,14 +158,14 @@
       mark([[0,three[0][1]],...three,[0,three[three.length-1][1]]],
         full?'#fff5b321':gradient(top,bottom,'#8c95da','#6e7cc2','#53549e'));
       const paint = full
-        ? gradient(top,bottom,side,dir>0?'#d96361':'#526fc1',side)
+        ? gradient(top,bottom,side,dir>0?'#d96361':'#fffdf1',side)
         : gradient(top,bottom,'#ffae79','#ef8c76','#be5872');
-      mark([[0,.335],[length,.335],[length,.665],[0,.665]],paint);
+      mark([[0,.335],[length,.335],[length,.665],[0,.665]],paint,dir<0?'#292555a6':line);
       mark(arc(length,rx,.12,-Math.PI/2,Math.PI/2), null);
       c.setLineDash([6*u,6*u]);
-      mark(arc(length,rx,.12,Math.PI/2,Math.PI*1.5),null,'#fff5dbab',lw*.72);
+      mark(arc(length,rx,.12,Math.PI/2,Math.PI*1.5),null,dir<0?'#29255591':'#fff5dbab',lw*.72);
       c.setLineDash([]);
-      mark(arc(hoop,rx*.69,.084,-Math.PI/2,Math.PI/2),null,'#fff1dda6',lw*.78);
+      mark(arc(hoop,rx*.69,.084,-Math.PI/2,Math.PI/2),null,dir<0?'#29255591':'#fff1dda6',lw*.78);
       for (const d of [-1,1]) for (let i=1; i<5; i++) {
         const x=length*i/5;
         mark([[x,.5+d*.165],[x,.5+d*.187]],null,line,lw*.9);
@@ -217,12 +217,12 @@
       shape(rail,null,'#60699a',.26);
       shape([[pole-.09,ground-1],[pole-.09,0],[1.48,-1.09]],null,'#a6c7ee',.067);
       const pad=Math.min(ground*.63,3.35);
-      const padColor = full && dir>0?'#a43355':'#283e94';
+      const padColor = full ? dir>0?'#a43355':'#f5f5ff' : '#283e94';
       shape([[pole-.42,ground],[pole-.42,ground-pad],[pole+.42,ground-pad],[pole+.42,ground]],padColor,ink,.142);
       rect('#ffffff38',pole-.325,ground-pad+.1,.16,pad-.22);
       rect('#1314396e',pole+.2,ground-pad+.1,.14,pad-.22);
       for (let i=0;i<2;i++)
-        shape([[pole-.16,ground-.83-i*.29],[pole,ground-1-i*.29],[pole+.16,ground-.83-i*.29]],null,'#fff6c9',.082);
+        shape([[pole-.16,ground-.83-i*.29],[pole,ground-1-i*.29],[pole+.16,ground-.83-i*.29]],null,dir<0?ink:'#fff6c9',.082);
       c.translate(1.42,0);
       c.transform(1,.46,0,1,0,0);
       rect('#252857',-.66,-2.46,1.78,3.05);

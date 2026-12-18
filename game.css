@@ -144,3 +144,34 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
  .duel #action{font-size:5.7vh}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Choose a player. Use the same jersey and character as the match. */
+#popup:has(.roster){width:min(94vw,47rem)}
+#popup:has(.size3){width:min(92vw,34rem)}
+#card:has(.roster){gap:1.08rem;padding:1.5rem 1.3rem}
+#card:has(.roster) h2{font-size:clamp(2rem,7vmin,3.2rem)}
+.roster{display:flex;align-items:stretch;justify-content:center;gap:.6rem;width:100%}
+.roster .jersey{flex:1;min-width:0;max-width:9.7rem;position:relative;isolation:isolate;
+ flex-direction:column;gap:0;border:.16rem solid #10113a;border-radius:1rem;
+ background:radial-gradient(ellipse at 55% 40%,#fffcbc 3%,#ffd234 57%,#fb8d23 85%);
+ box-shadow:inset 0 .16rem #fff8ad,0 .18rem #0a103b;overflow:hidden}
+.jersey:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(128deg,#fff5 0 3%,transparent 3% 14%,#fff3 14% 20%,transparent 20% 38%);opacity:.6}
+.jersey canvas{display:block;width:100%;max-height:36vh;object-fit:contain}
+.jersey span{width:100%;padding:.36em .1em .45em;background:#fff;color:#141444;font:1.28rem Lilita,sans-serif;white-space:nowrap}
+.jersey em{font:1.07em Bangers,sans-serif;color:#364592}
+.jersey small{position:absolute;top:.28rem;left:.28rem;font:.83rem Lilita,sans-serif;border-radius:2rem;padding:.17rem .47rem;background:#106451;color:white}
+.jersey:active{transform:translateY(.15rem)}
+@media(hover:hover){.jersey:hover{border-color:#fff}}
+#card #teamMode{width:auto;padding-inline:1.45rem;font-size:1.04rem}
+#card .pickTip{color:#eef1ff}
+.teams span:first-child{background:linear-gradient(#fff,#e8ebff);color:var(--ink);text-shadow:none}
+@media(max-width:700px){
+ .roster{gap:.32rem}
+ .jersey span{font-size:clamp(14px,3.2vw,19px)}
+ .jersey em{display:block}
+ .jersey small{font-size:.68rem}
+ #card:has(.roster){padding:1.3rem .48rem}
+}
+@media(max-height:550px){
+ #card:has(.roster){gap:.52rem;padding-block:.82rem}
+ .jersey canvas{max-height:32vh}
+}

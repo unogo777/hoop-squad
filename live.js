@@ -3,15 +3,27 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
   'use strict';
   const {home,dialog,hideDialog,btn,row,para,button,icon,speak}=ui;
   const $=id=>document.getElementById(id),match=$('match'),canvas=$('arena');
-  const storage=n=>'hoop-live-v1-'+n;
-  const memory={},keys=new Set();
+  const storage=(n,id)=>id>=0?'hoop-solo-v1-'+n+'-'+id:'hoop-live-v1-'+n;
+  const preference=n=>'hoop-choice-v1-'+n;
+  const memory={},lastPlayer={},keys=new Set();
+  const roster=[['Kai',7,0],['Maya',4,1],['Leo',11,2],['Zoe',5,5],['Ben',6,6]];
   const pad=createLivePad(match,{down,up,cancel,pass:()=>pass(),read:()=>$('read').click()});
   let s,game,raf,last,pressed,checkpoint,lastTip,lastTalk,slowUntil,recorded;
-  function saved(n){
-    if(memory[n])return memory[n];
+  function choice(n){
+    if(n in lastPlayer)return lastPlayer[n];
     try{
-      const a=JSON.parse(localStorage.getItem(storage(n)));
-      if(a?.n===n&&a.live&&a.version===1&&a.p?.length===n*2&&a.phase!=='end')return a;
+      const id=JSON.parse(localStorage.getItem(preference(n)));
+      if(Number.isInteger(id)&&id>=-1&&id<n)return id;
+    }catch{}
+    return null;
+  }
+  function saved(n,id=choice(n)){
+    if(id===null)return null;
+    const key=storage(n,id);
+    if(memory[key])return memory[key];
+    try{
+      const a=JSON.parse(localStorage.getItem(key));
+      if(a?.n===n&&(a.locked?a.player:-1)===id&&a.live&&a.version===1&&a.p?.length===n*2&&a.phase!=='end')return a;
     }catch{}
     return null;
   }
@@ -20,8 +32,9 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     const state={...s,hands:0,held:false,guard:false,guide:null,hintKid:-1,guideTime:0};
     if(state.phase==='aim')Object.assign(state,{phase:'play',age:0,tapAim:false});
     const json=JSON.stringify(state);
-    memory[s.n]=JSON.parse(json);
-    try{localStorage.setItem(storage(s.n),json)}catch{}
+    const key=storage(s.n,s.player);
+    memory[key]=JSON.parse(json);
+    try{localStorage.setItem(key,json)}catch{}
     checkpoint=performance.now();
   }
   function reset(){
@@ -32,17 +45,44 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     if(!s)return;
     reset();save();cancelAnimationFrame(raf);s=null;game=null;
     match.classList.remove('live','duel');
-    for(const k of ['step','owner','user','x','y','red','green','guard','clear','bounces','pivot'])delete match.dataset[k];
+    for(const k of ['step','owner','user','x','y','red','green','guard','clear','bounces','pivot','locked','assignment'])delete match.dataset[k];
     $('banner').hidden=true;
   }
-  function start(n,fresh=false){
+  function pick(n){
+    const list=roster.slice(0,n);
+    const cards=list.map(([name,num],i)=>
+      '<button class="jersey" id="player'+i+'">'+
+      '<canvas width="300" height="410" aria-hidden="true"></canvas>'+
+      '<span>'+name+' <em>#'+num+'</em></span>'+
+      (saved(n,i)?'<small>Resume</small>':'')+'</button>').join('');
+    dialog('Pick your player',
+      para(n+'v'+n+' · Stay with one player on <b>White</b>.')+
+      '<div class="roster size'+n+'">'+cards+'</div>'+
+      '<p class="pickTip">Run into space. Tap <b class="callTip">Call</b> when it turns green.</p>'+
+      btn('teamMode',saved(n,-1)?'Resume team game':'Control the whole team'),s&&s.phase!=='end'?resume:home);
+    list.forEach(([name,num,id],i)=>{
+      const el=$('player'+i).querySelector('canvas');
+      drawKid(el.getContext('2d'),{id,x:150,y:386,h:345,pose:'idle',face:1,t:.75,reduced:true});
+      button('player'+i,()=>start(n,false,i));
+    });
+    button('teamMode',()=>start(n,false,-1));
+    speak('Pick your player on White. Run into space and call for the ball!');
+  }
+  function start(n,fresh=false,id){
+    if(id===undefined){
+      id=choice(n);
+      if(!saved(n,id)){pick(n);return}
+    }
     stop();hideDialog();
+    lastPlayer[n]=id;
+    try{localStorage.setItem(preference(n),JSON.stringify(id))}catch{}
     $('titleScreen').hidden=true;match.hidden=$('pause').hidden=false;
     match.classList.add('duel','live');
-    game=createPossession(n,!fresh&&saved(n),name=>sfx.play(name));
+    game=createPossession(n,!fresh&&saved(n,id),name=>sfx.play(name),null,id);
     s=game.state;recorded=s.learned.length;
     reset();last=performance.now();slowUntil=0;lastTalk=last-6000;lastTip='';
-    $('goal').textContent=n+'v'+n+'  ·  First to '+s.goal;
+    $('goal').textContent=n+'v'+n+'  ·  '+(s.locked?roster[id][0]+' #'+roster[id][1]:'First to '+s.goal);
+    data('locked',+!!s.locked);
     $('targets').replaceChildren();view.resize(s);
     draw();save();raf=requestAnimationFrame(tick);
   }
@@ -56,6 +96,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     while(recorded<s.learned.length)awardFor(s.n,s.learned[recorded++]);
     data('step',s.phase);data('red',+s.red);data('owner',s.owner);data('user',s.user);
     data('x',s.p[s.user].x.toFixed(4));data('y',s.p[s.user].y.toFixed(4));
+    data('assignment',s.assignment??-1);
     data('guard',+s.guard);data('clear',+s.clearing);
     data('bounces',s.bounces);data('pivot',+s.pickedUp);
     data('green',+(s.phase==='aim'&&Math.abs(s.value-.5)<=s.band));
@@ -69,7 +110,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     pad.show(s);view.draw(s);
     if(lastTip!==s.message&&s.phase!=='aim'&&s.phase!=='shot'){
       lastTip=s.message;
-      if(performance.now()-lastTalk>4800||s.phase==='basket'||s.mode==='Red ball!'||s.mode==='Blue interception!'){
+      if(performance.now()-lastTalk>4800||s.phase==='basket'||s.mode==='Red ball!'||s.mode==='White interception!'){
         lastTalk=performance.now();speak(s.message);
       }
     }
@@ -120,6 +161,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
   canvas.addEventListener('pointerdown',e=>{
     if(!active()||e.button!==0)return;
     e.preventDefault();
+    if(s.locked&&s.owner!==s.user)return;
     const opponent=!s.red?view.hitOpponent(e.clientX,e.clientY):-1;
     const i=opponent>=0?opponent:view.hitKid(e.clientX,e.clientY);
     if(i>=0)pass(i);
@@ -140,38 +182,45 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
   }
   function stats(){
     const count=(num,label)=>'<div><b>'+num+'</b>'+label+'</div>';
+    if(s.locked)return '<div class="matchStats">'+count(s.personal.points,'Your points')+
+      count(s.personal.assists,'Your assists')+count(s.personal.opens,'Got open')+'</div>';
     return '<div class="matchStats">'+count(s.assists,'Assists')+count(s.boards,'Rebounds')+count(s.learned.length,'Plays learnt')+'</div>';
   }
   function finish(){
     const n=s.n,won=s.us>s.them;
-    delete memory[n];try{localStorage.removeItem(storage(n))}catch{}
+    const key=storage(n,s.player);
+    delete memory[key];try{localStorage.removeItem(key)}catch{}
     const lesson=won?'High five your teammates. Say “Good game!”':'Say “Good game!” Every pass helps your team learn.';
-    dialog(won?'Blue wins!':'Good game!',para('Blue '+s.us+' · Red '+s.them)+stats()+para(lesson)+
-      btn('again','Play again','primary')+row(btn('other',s.full?'Play 3v3':'Play 5v5')+btn('menu','Home')),home);
-    button('again',()=>start(n,true));button('other',()=>start(n===3?5:3));button('menu',home);
+    dialog(won?'White wins!':'Good game!',para('White '+s.us+' · Red '+s.them)+stats()+para(lesson)+
+      btn('again','Play again','primary')+btn('pickPlayer','Pick a player')+row(btn('other',s.full?'Play 3v3':'Play 5v5')+btn('menu','Home')),home);
+    button('pickPlayer',()=>pick(n));
+    button('again',()=>start(n,true,s.player));button('other',()=>start(n===3?5:3));button('menu',home);
     sfx.play(won?'win':'star');speak(lesson);
   }
   function pause(){
     if(!active())return;
     reset();save();
     const n=s.n;
-    dialog('Time out',para(n+'v'+n+' · Blue '+s.us+' · Red '+s.them)+stats()+
-      '<p class="fine">'+(s.full?'Attack right. Protect the left hoop.':'Make it, take it! The team that scores keeps the ball.')+'</p>'+
-      btn('resume',icon('play')+' Resume','primary')+
-      row(btn('howLive','Controls')+btn('guided','Guided game'))+
+    dialog('Time out',para(n+'v'+n+' · White '+s.us+' · Red '+s.them)+stats()+
+      '<p class="fine">First to '+s.goal+' · '+(s.full?'Attack right. Protect the left hoop.':'The team that scores keeps the ball.')+'</p>'+
+      btn('resume',icon('play')+' Resume'+(s.locked?' as '+roster[s.user][0]:''),'primary')+
+      row(btn('pickPlayer','Pick a player')+btn('howLive','Controls'))+
+      btn('guided','Guided game')+
       row(btn('menu','Home')+btn('restart','Restart')),resume);
     button('resume',resume);button('menu',home);
-    button('restart',()=>start(n,true));
+    button('restart',()=>start(n,true,s.player));
+    button('pickPlayer',()=>pick(n));
     button('guided',()=>{stop();guided(n)});
     button('howLive',help);
   }
   function help(){
     const back=()=>{hideDialog();pause()};
     dialog('Play live',
-      para('<b>Two-dribble challenge</b> · Move for one or two bounces. Stop and pivot on one foot. You can pass right away too!')+
-      para('<b>Pass</b> or tap a blue shirt. Red can catch it! Hold Shoot and release in green.')+
-      para('<b>Switch</b> defenders. Hold Guard in a passing lane to steal. Run after a loose ball!')+
-      '<p class="fine">Hint slows play. On a keyboard use arrows, X to pass and Space to shoot.</p>'+
+      (s.locked?para('<b>Follow YOU.</b> Move with the stick or tap Cut. Tap Call when it turns green. Your teammate decides who gets the pass.'):'')+
+      para('<b>Two-dribble challenge</b> · Take up to two bounces. Then pivot on one foot.')+
+      para('<b>Pass</b> or tap a white shirt. Red can catch it! Hold Shoot and release in green.')+
+      para((s.locked?'<b>Match up</b> to guard the player with the gold shield.':'<b>Switch</b> defenders.')+' Hold Guard in a passing lane to steal.')+
+      '<p class="fine">Hint slows play. Use arrows to move, X for the small button and Space for the big one.</p>'+
       row(btn('liveVoice','Voice '+(ui.voice()?'on':'off'))+btn('liveBack','Got it!','primary')),back);
     button('liveBack',back);button('liveVoice',()=>{ui.toggleVoice();help()});
   }

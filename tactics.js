@@ -45,7 +45,7 @@
     function cue(m,h){message=m;tip=h}
     function pass(to,next,reason){
       for(let i=0;i<n;i++)if(a(i)!==owner)
-        kid(a(i),'Pass to '+A(i),i===to?next:null,i===to?'':reason||'That player is guarded. Look for daylight between the blue and red shirts.');
+        kid(a(i),'Pass to '+A(i),i===to?next:null,i===to?'':reason||'That player is guarded. Look for daylight between the white and red shirts.');
       act('Shoot','tough');
     }
     function pick(indices,correct,next,verb,why){
@@ -180,7 +180,7 @@
         }
       }
     }else if(id==='break'){
-      // Two Blue runners against one Red defender. Other players trail the break.
+      // Two White runners against one Red defender. Other players trail the break.
       atk(0,.349,.5);atk(1,.545,.145);def(0,.793,.494);
       atk(2,.093,.835);def(2,.321,.835);def(1,.09,.49);
       atk(3,-.135,.143);def(3,.102,.145);atk(4,-.136,.836);def(4,-.14,.492);

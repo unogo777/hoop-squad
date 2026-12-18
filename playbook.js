@@ -78,9 +78,9 @@
     }
   `;
 
-  // The blue circles move as a team. A broken yellow path is a pass.
+  // The white circles move as a team. A broken yellow path is a pass.
   const ball = (x,y) => `<use href="#i-ball" x="${x-1}" y="${y-10}" width="12" height="12"/>`;
-  const blue = (x,y,has) => `<circle cx="${x}" cy="${y}" r="6.6" fill="#1768f4" stroke="#e7ffff" stroke-width="2.7"/>` +
+  const white = (x,y,has) => `<circle cx="${x}" cy="${y}" r="6.6" fill="#fffeff" stroke="#141b4c" stroke-width="2.2"/>` +
     (has ? ball(x,y) : '');
   const red = (x,y,has) => `<path transform="translate(${x} ${y})" d="M-4.5-4.5 4.5 4.5M-4.5 4.5 4.5-4.5" stroke="#ff8073" stroke-width="4.5"/>` +
     (has ? ball(x,y) : '');
@@ -93,22 +93,22 @@
   const run = (...args) => route(false,...args);
   const pass = (...args) => route(true,...args);
   const routes = {
-    drive: run(35,53,48,21,29,37)+blue(35,62,true)+red(64,38),
-    kick: run(23,56,36,41)+pass(41,40,74,28)+blue(18,63,true)+blue(83,25)+red(48,23),
-    give: pass(30,60,71,52)+run(26,52,43,25,25,31)+pass(73,45,51,25)+blue(21,60,true)+blue(80,50),
-    swing: pass(18,36,38,56)+pass(57,56,76,36)+blue(12,29,true)+blue(48,62)+blue(83,29)+red(48,32),
-    cut: run(76,24,53,24,67,40)+pass(25,55,45,26)+blue(84,20)+blue(19,62,true)+red(67,51),
-    pivot: run(30,32,21,51,7,20)+pass(47,43,74,27)+blue(38,46,true)+red(39,23)+blue(83,23),
-    extra: pass(37,56,16,31)+pass(23,24,73,24)+blue(45,62,true)+blue(13,22)+blue(82,24)+red(48,41),
-    break: run(16,52,25,21)+pass(75,57,33,25)+blue(15,61)+blue(82,63,true)+red(51,54),
-    wall: run(75,47,48,30)+red(48,60,true)+blue(83,53),
-    help: run(77,30,51,33)+red(42,49,true)+blue(18,55)+blue(85,26),
-    home: run(56,38,77,31)+blue(47,39)+red(81,17)+blue(23,49)+red(26,65,true),
-    deny: pass(27,58,69,26)+run(38,22,48,36)+red(19,64,true)+red(77,20)+blue(34,15),
-    close: run(43,29,69,45)+red(80,54,true)+blue(35,24),
-    track: run(30,36,65,29,50,40)+run(29,58,74,44,55,63)+blue(21,32)+red(20,57,true),
-    box: run(40,37,41,22)+run(57,41,61,24)+blue(36,45)+blue(59,50)+red(31,61)+red(66,64),
-    safety: run(20,53,40,23)+run(78,52,57,24)+blue(15,61)+blue(82,60)+red(46,49,true)
+    drive: run(35,53,48,21,29,37)+white(35,62,true)+red(64,38),
+    kick: run(23,56,36,41)+pass(41,40,74,28)+white(18,63,true)+white(83,25)+red(48,23),
+    give: pass(30,60,71,52)+run(26,52,43,25,25,31)+pass(73,45,51,25)+white(21,60,true)+white(80,50),
+    swing: pass(18,36,38,56)+pass(57,56,76,36)+white(12,29,true)+white(48,62)+white(83,29)+red(48,32),
+    cut: run(76,24,53,24,67,40)+pass(25,55,45,26)+white(84,20)+white(19,62,true)+red(67,51),
+    pivot: run(30,32,21,51,7,20)+pass(47,43,74,27)+white(38,46,true)+red(39,23)+white(83,23),
+    extra: pass(37,56,16,31)+pass(23,24,73,24)+white(45,62,true)+white(13,22)+white(82,24)+red(48,41),
+    break: run(16,52,25,21)+pass(75,57,33,25)+white(15,61)+white(82,63,true)+red(51,54),
+    wall: run(75,47,48,30)+red(48,60,true)+white(83,53),
+    help: run(77,30,51,33)+red(42,49,true)+white(18,55)+white(85,26),
+    home: run(56,38,77,31)+white(47,39)+red(81,17)+white(23,49)+red(26,65,true),
+    deny: pass(27,58,69,26)+run(38,22,48,36)+red(19,64,true)+red(77,20)+white(34,15),
+    close: run(43,29,69,45)+red(80,54,true)+white(35,24),
+    track: run(30,36,65,29,50,40)+run(29,58,74,44,55,63)+white(21,32)+red(20,57,true),
+    box: run(40,37,41,22)+run(57,41,61,24)+white(36,45)+white(59,50)+red(31,61)+red(66,64),
+    safety: run(20,53,40,23)+run(78,52,57,24)+white(15,61)+white(82,60)+red(46,49,true)
   };
   function diagram(id) {
     return `<svg class="pbMap" viewBox="0 0 96 76" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">

@@ -109,6 +109,8 @@ window.createMatches = function(ui) {
     s.names=names.slice(0,n).concat(names.slice(5,5+n));
     if(entry&&entry.version===2&&info(entry.play)){
       Object.assign(s,entry);
+      for(const field of ['message','mode','tip','result'])
+        if(s[field])s[field]=s[field].replace(/\bBlue\b/g,'White').replace(/\bblue\b/g,'white');
       hud();speak(s.message);
     }else{
       // Older checkpoints kept scores and possession but used different positions.
@@ -242,14 +244,14 @@ window.createMatches = function(ui) {
       p:copy(s.p),mark:s.mark,owner:s.owner
     };
     s.help=false;s.wrong++;s.routes=[];sfx.play('retry');speak(text);
-    const dest=copy(s.p),bluePass=!s.red&&o.kid!=null;
+    const dest=copy(s.p),whitePass=!s.red&&o.kid!=null;
     let i=s.mark;
     if(s.phase==='rebound')i=o.kid;
     else if(s.red&&o.kid<s.n)i=o.kid;
     else if(i<0)i=s.red?s.cast[0]:s.owner;
     // Play out the attempted move, then let the child try the decision again.
     let receiver=-1;
-    if(bluePass){
+    if(whitePass){
       // The defender nearest the passing lane, sometimes a helper, can cut it off.
       const t=dest[o.kid],a=dest[s.owner],scale=s.full?2:1;
       const dx=(t.x-a.x)*scale,dy=t.y-a.y;
@@ -268,9 +270,9 @@ window.createMatches = function(ui) {
       dest[i]=xy(mix(dest[i].x,t.x,.62),mix(dest[i].y,t.y,.62));
     }
     const lose=!s.practice&&s.wrong>=2&&s.phase!=='rebound';
-    animate(bluePass?'pass':s.red?'slide':'sprint',.87,dest,()=>{
+    animate(whitePass?'pass':s.red?'slide':'sprint',.87,dest,()=>{
       // An intercepted pass ends the possession on the first catch.
-      if(bluePass){
+      if(whitePass){
         s.red=true;s.mark=-1;s.open=-1;s.roles={};s.mode='Interception';
         animate('reset',1.08,copy(s.p),()=>{
           if(s.practice)practiceResult(false,text);
@@ -303,8 +305,8 @@ window.createMatches = function(ui) {
   function requestBoard(){
     s.mark=-1;s.roles={};s.routes=[];
     const options=map(s.n,i=>({kid:i,label:'Rebound with '+s.names[i],best:i===s.rebounder,
-      next:i===s.rebounder?'board':null,why:'That player is too far away. Find the blue shirt under the ball.'}));
-    decide('rebound','Get the rebound','Who has inside position? Tap a blue player to catch the miss.',
+      next:i===s.rebounder?'board':null,why:'That player is too far away. Find the white shirt under the ball.'}));
+    decide('rebound','Get the rebound','Who has inside position? Tap a white player to catch the miss.',
       'Tap '+s.names[s.rebounder]+'. Catch the ball with two hands!',null,options);
   }
   function takeBoard(i){
@@ -338,11 +340,11 @@ window.createMatches = function(ui) {
     const b=situation(s);
     if(red||!s.full&&!live){
       const ready=()=>animate('sprint',s.full?1.12:.81,b.p,()=>show(b),{
-        focus:s.full?-1:0,message:red?'Red ball! Get back and find your player.':'Blue ball! Spread out and look for space.'});
+        focus:s.full?-1:0,message:red?'Red ball! Get back and find your player.':'White ball! Spread out and look for space.'});
       if(!s.full){ready();return}
       animate('reset',.85,transition(),ready,{focus:0,message:'Sprint back to protect the left hoop!'});
     }else{
-      animate('reset',.94,transition(),outlet,{focus:0,message:s.full?'Blue ball! Eyes up for the break.':'Take the ball beyond the arc first.'});
+      animate('reset',.94,transition(),outlet,{focus:0,message:s.full?'White ball! Eyes up for the break.':'Take the ball beyond the arc first.'});
     }
   }
   function outlet(){
@@ -440,7 +442,7 @@ window.createMatches = function(ui) {
       if(s.open===s.owner)award();
     }
     const msg=!s.full&&!s.practice&&Math.max(s.us,s.them)<s.goal?
-      (s.red?'Make it, take it. Red scored and starts again!':'Make it, take it. Blue scored and starts again!'):
+      (s.red?'Make it, take it. Red scored and starts again!':'Make it, take it. White scored and starts again!'):
       s.red?'Red scored. Take a breath and try again!':
       s.open!==s.owner?'Tough shot! An open look is easier.':s.passes?'Your pass set up the basket!':'You found space and scored!';
     speak(msg);
@@ -448,7 +450,7 @@ window.createMatches = function(ui) {
       if(s.practice)practiceResult(!s.red&&s.open===s.owner);
       else if(s.us>=s.goal||s.them>=s.goal)finish();
       else changeEnds(s.full?!s.red:s.red);
-    },{message:msg,result:s.red?'Red +2':s.passes?'Assist! +2':'Blue +2'});
+    },{message:msg,result:s.red?'Red +2':s.passes?'Assist! +2':'White +2'});
   }
   function activate(id){
     if(!s||$('popup').open||!s.button)return;
@@ -489,9 +491,9 @@ window.createMatches = function(ui) {
     setPhase(won?'won':'lost');
     delete memory[s.n];
     try{localStorage.removeItem(key(s.n))}catch{}
-    const title=won?'Blue wins!':'Good game!';
+    const title=won?'White wins!':'Good game!';
     const lesson=won?'High five the other team. Say “Good game!”':'Red won this one. Say “Good game!” and try again.';
-    dialog(title,para('Blue '+s.us+' &nbsp; · &nbsp; Red '+s.them)+stats()+para(lesson)+
+    dialog(title,para('White '+s.us+' &nbsp; · &nbsp; Red '+s.them)+stats()+para(lesson)+
       btn('again','Play again','primary')+row(btn('other',s.full?'Play 3v3':'Play 5v5')+btn('menu','Home')),home);
     button('again',()=>start(s.n,true));button('other',()=>start(s.full?3:5));button('menu',home);
     sfx.play(won?'win':'star');speak(title+' '+lesson);
@@ -504,7 +506,7 @@ window.createMatches = function(ui) {
         btn('resume',icon('play')+' Resume','primary')+row(btn('restart','Try again')+btn('returnMatch','Back to match')),resume);
       button('restart',()=>start(s.n,true,s.play));button('resume',resume);button('returnMatch',backToMatch);return;
     }
-    dialog('Time out',para(s.n+'v'+s.n+' &nbsp; · &nbsp; Blue '+s.us+' &nbsp; · &nbsp; Red '+s.them)+stats()+
+    dialog('Time out',para(s.n+'v'+s.n+' &nbsp; · &nbsp; White '+s.us+' &nbsp; · &nbsp; Red '+s.them)+stats()+
       '<p class="fine">Guided game · Try Hint for a clue. '+(s.full?'Protect the left hoop.':'Make it, take it! Scorers keep the ball.')+'</p>'+
       btn('resume',icon('play')+' Resume','primary')+row(btn('menu','Home')+btn('restart','Restart'))+
       row(btn('voice','Voice '+(ui.voice()?'on':'off'))+btn('toLive','Play live')),resume);

@@ -63,31 +63,32 @@
 #liveHeading{display:flex;align-items:center;justify-content:space-between;gap:.4em;min-width:0;container-type:inline-size}
 #liveDribbles{
   display:flex;align-items:center;gap:.2em;flex:none;padding:.2em .45em;
-  border-radius:2em;border:.1em solid #6486de;background:#131843;
-  box-shadow:inset 0 .1em .2em #0005,0 .09em #111440;
+  border-radius:2em;border:.1em solid #fff;background:linear-gradient(#fff,#d7e3ff);color:#161944;
+  box-shadow:0 .11em #101339,0 0 0 .09em #101339;
   font:.91em/1 Lilita,sans-serif;white-space:nowrap;pointer-events:none;
 }
-#liveDribbleLabel{font-size:.91em;color:#9dd9ff;margin-right:.1em}
+#liveDribbleLabel{font-size:.94em;margin-right:.1em}
 #liveDribbleCount{min-width:2.1em;text-align:center;margin-right:.06em}
 #liveDribbles svg{
   width:1.23em;height:1.23em;border-radius:50%;
-  filter:grayscale(1);opacity:.61;box-shadow:0 0 0 .065em #fff9;
+  filter:grayscale(1);opacity:.62;box-shadow:0 0 0 .065em currentColor;
 }
 #liveDribbles svg.used{
-  filter:none;opacity:1;box-shadow:0 0 0 .065em #fff1a8,0 0 .31em #ffbf5466;
+  filter:none;opacity:1;box-shadow:0 0 0 .065em currentColor,0 0 .31em #ffbf5466;
   animation:liveBounce .26s ease-out;
 }
 @keyframes liveBounce{0%{transform:scale(.85)}40%{transform:translateY(-.19em) scale(1.18)}}
-#livePad[data-side=defence] #liveDribbles{background:#491d40;border-color:#e4728d}
-#livePad[data-side=defence] #liveDribbleLabel{color:#ffc3ca}
-#livePad #liveDribbles.pickedUp{border-color:#ffdc49;background:#43274b}
-#livePad #liveDribbles.pickedUp #liveDribbleLabel{color:#ffe668;font-size:1em}
-@container (max-width:19em){
+#livePad[data-side=defence] #liveDribbles{color:white;background:linear-gradient(#cc2544,#95133b);border-color:#ff8b89}
+#livePad #liveDribbles.pickedUp{border-color:#ffe46a;box-shadow:0 0 0 .08em #ffb623,0 .18em #111440}
+@container (max-width:22em){
   #liveDribbles{font-size:.81em}
 }
-@container (max-width:16.5em){
-  #liveDribbles{display:grid;grid-template-columns:auto 1fr 1fr;border-radius:.82em;gap:.14em .23em}
+@container (max-width:19em){
+  #liveDribbles{display:grid;grid-template-columns:1fr auto auto;border-radius:.82em;gap:.14em .23em}
   #liveDribbleLabel{grid-column:1/-1;text-align:center}
+}
+@container (max-width:16.5em){
+  #liveCoach #liveMode{font-size:1.02em}
 }
 #liveMessage{margin-top:.19em;text-wrap:pretty}
 #liveCoach.aiming #liveTip,#liveCoach.aiming #liveRead{display:none}
@@ -125,8 +126,13 @@
   --glint:#98fffa;--tone:#3ae7ed;--shade:#00add7;--bevel:#1374ae;
 }
 #livePass span{font-size:.91em}
-#livePad[data-side=attack] .onGuard,#livePad[data-side=defence] .onBall{display:none}
-#liveAction.guarding{--glint:#d1ffc1;--tone:#6bffc4;--shade:#23dc97;--bevel:#10a582}
+#livePass[data-command=match] span{font-size:.74em;letter-spacing:.012em;white-space:nowrap}
+#card .callTip{color:#70ffc2}
+#liveAction.guarding,#liveAction.openLane,#livePass.running{--glint:#d1ffc1;--tone:#6bffc4;--shade:#23dc97;--bevel:#10a582}
+#liveAction.openLane{outline:3px solid #a5ffe4;outline-offset:2px}
+#liveAction.calling svg{animation:liveSignal .55s ease-in-out 2;transform-origin:50% 90%}
+#livePass.running svg{animation:liveBounce .35s ease-out 2}
+@keyframes liveSignal{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
 #liveButtons button.pressed{
   transform:translateY(.12em);filter:brightness(1.09);
   box-shadow:inset 0 .09em #ffffff88,inset 0 -.09em var(--bevel),0 0 .25em var(--tone);

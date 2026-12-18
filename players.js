@@ -3,18 +3,21 @@
 (() => {
   "use strict";
   const ink = "#191637", white = "#fffdf1", gold = "#ffcd28", sun = "#ffef93";
-  const blue = { shirt:"#2664fa", shade:"#23349b", hi:"#68c9ff", trim:gold, boot:"#ffa91e" };
-  const red = { shirt:"#fc494c", shade:"#ad2046", hi:"#ff9363", trim:white, boot:"#ff544a" };
+  const navy = "#182052";
+  const home = { shirt:"#ffffff", shade:"#ced6ed", hi:"#fffdf1", trim:gold, boot:"#ffac14",
+    number:navy, numberEdge:"#ffffff", stripe:navy, accent:navy, piping:navy };
+  const red = { shirt:"#fc494c", shade:"#ad2046", hi:"#ff9363", trim:white, boot:"#ff544a",
+    number:white, numberEdge:"#ad2046", stripe:white, accent:"#fc494c" };
   // Kai, Maya, Leo, Sam and Ivy keep their practice IDs. Zoe, Ben, Jay,
   // Mia and Noah join for matches.
   const team = [
-    { ...blue, n:7, skin:"#ffb66d", shadow:"#dc6340", light:"#ffdc91", cheek:"#fa7959", hair:"#201d3d", glint:"#343f89" },
-    { ...blue, n:4, skin:"#ae5136", shadow:"#713049", light:"#ea8449", cheek:"#e4514b", hair:"#35203d", glint:"#6b3552" },
-    { ...blue, n:11, skin:"#e98a4e", shadow:"#af4340", light:"#ffc26a", cheek:"#e85545", hair:"#723038", glint:"#c05932" },
+    { ...home, n:7, skin:"#ffb66d", shadow:"#dc6340", light:"#ffdc91", cheek:"#fa7959", hair:"#201d3d", glint:"#343f89" },
+    { ...home, n:4, skin:"#ae5136", shadow:"#713049", light:"#ea8449", cheek:"#e4514b", hair:"#35203d", glint:"#6b3552" },
+    { ...home, n:11, skin:"#e98a4e", shadow:"#af4340", light:"#ffc26a", cheek:"#e85545", hair:"#723038", glint:"#c05932" },
     { ...red, n:3, skin:"#85412f", shadow:"#532541", light:"#c36e45", cheek:"#b64344", hair:"#231b35", glint:"#52304b" },
     { ...red, n:8, skin:"#ffcf98", shadow:"#eb8566", light:"#fff3b2", cheek:"#ff866d", hair:"#e96b22", glint:"#ffa827" },
-    { ...blue, n:5, skin:"#ffc188", shadow:"#e77a54", light:"#ffebbc", cheek:"#ff8161", hair:"#ffb520", glint:"#ffed76" },
-    { ...blue, n:6, skin:"#c66b3e", shadow:"#84344a", light:"#ff9954", cheek:"#dc5a43", hair:"#302444", glint:"#674465" },
+    { ...home, n:5, skin:"#ffc188", shadow:"#e77a54", light:"#ffebbc", cheek:"#ff8161", hair:"#ffb520", glint:"#ffed76" },
+    { ...home, n:6, skin:"#c66b3e", shadow:"#84344a", light:"#ff9954", cheek:"#dc5a43", hair:"#302444", glint:"#674465" },
     { ...red, n:9, skin:"#ab5635", shadow:"#733047", light:"#f4904e", cheek:"#df584b", hair:"#4d2330", glint:"#b64f28" },
     { ...red, n:2, skin:"#ffae78", shadow:"#dc5e49", light:"#ffdb9f", cheek:"#ff775d", hair:"#2c1b43", glint:"#684287" },
     { ...red, n:1, skin:"#713535", shadow:"#43203b", light:"#ac5641", cheek:"#a2373a", hair:"#21182e", glint:"#4a2946" }
@@ -61,7 +64,7 @@
     c.translate(x,y); c.rotate(roll);
     if (rear) c.scale(-.92,.97);
     path("M-12 -18Q-11 -22 -5 -19L6 -19L9 -14L22 -10Q28 -8 27 -2L24 0L-13 0Q-17 -5 -12 -18Z",white,4);
-    path("M-12 -17L0 -16L-2 -10L4 -13L13 -11L6 -5H-13Z",s.shirt);
+    path("M-12 -17L0 -16L-2 -10L4 -13L13 -11L6 -5H-13Z",s.accent);
     path("M-12 -9L-7 -13L-3 -7L15 -12L24 -9L12 -5H-13Z",s.boot);
     path("M-13 -4H15L26 -7L25 -3L16 -1H-13Z","#b8d7ff");
     line(ink,2.6,-13,-5,10,-5,26,-8);
@@ -75,7 +78,7 @@
     line(s.shadow,15,hipX,hipY,kneeX,kneeY,x,y-13);
     line(s.skin,11,kneeX-2,kneeY-3,x-1,y-13);
     line(white,15,kneeX,kneeY+5,x,y-14);
-    line(s.shirt,2.5,kneeX-7,kneeY+6,kneeX+6,kneeY+6);
+    line(s.accent,2.5,kneeX-7,kneeY+6,kneeX+6,kneeY+6);
     shoe(x,y,s,roll,rear);
   }
   // Feet travel back while planted, then swing underneath the raised knee.
@@ -93,7 +96,7 @@
     const sockX=mix(kneeX,ankleX,.37), sockY=mix(kneeY,ankleY,.37);
     line(white,15,sockX,sockY,ankleX,ankleY);
     c.save();c.translate(sockX,sockY);c.rotate(Math.atan2(kneeX-ankleX,ankleY-kneeY));
-    line(s.shirt,2.5,-6,0,6,0);c.restore();
+    line(s.accent,2.5,-6,0,6,0);c.restore();
     shoe(ankleX-Math.sin(roll)*13,ankleY+Math.cos(roll)*13,s,roll,false);
   }
   function jersey(s,face) {
@@ -101,19 +104,20 @@
     path("M-24 129Q-32 139 -34 157L-7 163L1 152L6 162L34 156L26 130Z",s.shirt,4);
     path("M-27 133L-30 151L-20 151L-6 143L-9 157L4 146L9 154L26 152L24 132Z",s.shade);
     path("M-24 135L-28 155L-9 159M8 158L31 153",null,3,s.trim);
-    path("M-24 151L-9 154M10 153L28 149",null,2,white);
+    path("M-24 151L-9 154M10 153L28 149",null,s.piping?2.5:2,s.stripe);
     // Singlet. The near armhole and side stripe follow the turned shoulder.
     path("M-22 91L-8 88H13L23 92Q21 107 28 113L26 122L30 134Q1 142 -29 135L-25 124L-27 110Z",s.shirt,4);
     path("M-18 92L-7 91L15 91L21 95L1 101L-12 128L-21 131L-16 119Z",s.hi);
     path("M-22 99L-10 110L-12 124L-3 120L-20 133L14 131L4 136L-25 134L-22 121Z",s.shade);
     path("M-21 95Q-11 107 -23 114L-22 123L-25 134",null,4,s.trim);
     path("M22 94Q17 106 26 113",null,3,s.trim);
+    if(s.piping)path("M-19 95Q-8 108 -19 115L-19 125L-21 134M19 94Q14 107 23 115",null,2.5,s.piping);
     path("M-9 82H13L16 93Q7 106 -6 95Z",s.shadow,3);
     path("M-8 93L5 101L17 94",null,4,s.trim);
-    path("M-9 97L5 106L18 98",null,2,white);
+    path("M-9 97L5 106L18 98",null,s.piping?2.5:2,s.stripe);
     c.save(); c.translate(6,118); c.transform(face,.015*face,-.07,1,0,0);
-    path(numbers[s.n],white,2.5,s.shade);
-    path(numbers[s.n],white);
+    path(numbers[s.n],s.number,2.5,s.numberEdge);
+    path(numbers[s.n],s.number);
     c.restore();
   }
   function glove(s,x,y,angle,open,mirror) {
@@ -159,7 +163,7 @@
       // Zoe's high ponytail.
       path("M-29 26C-48 26 -35 75 -74 73Q-65 64 -67 52Q-78 4 -43 5Q-27 4 -23 20Z",s.hair,4);
       path("M-34 13Q-62 2 -61 44Q-55 17 -34 13M-44 23Q-52 27 -56 49Q-49 33 -44 38Z",s.glint);
-      oval(-33,19,7,13,s.shirt,3,.44);
+      oval(-33,19,7,13,s.accent,3,.44);
     } else if (i===8) {
       for(const side of [-1,1]) {
         c.save();c.scale(side,1);
@@ -200,8 +204,8 @@
       path("M-36 50Q-51 24 -27 10Q-12 -1 2 4Q21 -3 35 11Q45 21 43 35Q29 34 15 19Q11 35 -10 38L-6 29Q-20 42 -26 56Z",s.hair,4);
       path("M-40 32Q-30 8 -6 9L-21 19Q0 11 13 11Q2 23 -16 24L-12 18ZM17 9Q30 10 39 27Z",s.glint);
       path("M-35 21Q-24 5 -6 7",null,3,white);
-      line(s.shirt,4,-26,25,-19,34);
-      line(s.shirt,4,-21,21,-14,30);
+      line(s.accent,4,-26,25,-19,34);
+      line(s.accent,4,-21,21,-14,30);
     } else if (i===6) {
       // Ben's swept quiff and cropped sides.
       path("M-32 48Q-47 30 -38 17Q-29 2 -11 6Q3 -7 31 0L26 5L45 4Q42 19 34 22L42 29Q28 30 12 22Q-13 18 -21 39L-25 52Z",s.hair,4);
@@ -285,7 +289,7 @@
   // the top of the bounce so the court can draw the ball's flight.
   // Call, deny and slide reach toward face. Pivot faces the defender while
   // keeping the ball behind the opposite hip and the lead foot on the floor.
-  window.drawKid = function(ctx,{id=0,x,y,h,face=1,pose="idle",t=0,progress=0,reduced=false}) {
+  window.drawKid = function(ctx,{id=0,x,y,h,face=1,pose="idle",t=0,progress=0,reduced=false,still=false}) {
     c=ctx;
     const s=team[id], phase=t*4.5+id*1.79, wave=reduced?0:Math.sin(phase);
     const p=Math.max(0,Math.min(1,progress));
@@ -293,7 +297,7 @@
     const cheer=pose==="cheer", dribble=pose==="dribble", catching=pose==="catch";
     const call=pose==="call", deny=pose==="deny", boxout=pose==="boxout";
     const pivot=pose==="pivot", slide=pose==="slide";
-    const drive=pose==="drive", running=drive||pose==="run"||call;
+    const drive=pose==="drive", running=drive||pose==="run"||(call&&!still);
     const contest=pose==="contest", rebound=pose==="rebound";
     const runPhase=t*13+id*1.79;
     const cycle=running?(reduced?.5:Math.sin(runPhase)):0;
@@ -347,9 +351,9 @@
     // Press down early, then bring the hand back to meet the rising ball.
     // Free play provides one bounce per cycle. Drills leave progress at zero.
     const pushDown=(drive||dribble)&&!reduced?ease(0,.21,p)-ease(.23,.79,p):0;
-    if (running) {
+    if (running||call) {
       const pump=(cycle+1)/2;
-      near=[-49+38*pump,109+20*pump,-52+64*pump,138-31*pump,false,.9];
+      if(running)near=[-49+38*pump,109+20*pump,-52+64*pump,138-31*pump,false,.9];
       if (drive) {
         ballX=63+4*pump;ballY=122+4*wave+11*pushDown;
         far=[42,108+6*pushDown,ballX-3,ballY-16,true,1.88+.27*pushDown];

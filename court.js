@@ -219,7 +219,7 @@ window.createCourt = function (canvas, park, hits) {
       oval(x+ht*.067,y,ht*.435,ht*.085,'#361b5463');
       if(i>2)continue;
       const ready=s.open===i&&!me&&idle&&s.showOpen;
-      const color=me?yellow:ready?'#5affb7':'#b0eaff';
+      const color=me?yellow:ready?'#5affb7':'#fff';
       oval(x,y+ht*.016,ht*.45,ht*.109,null,ink,7*u);
       oval(x,y+ht*.016,ht*.45,ht*.109,null,color,4*u);
       if(ready&&!reduced)oval(x,y+ht*.016,ht*(.5+.048*Math.sin(t*5)),ht*.14,null,'#77ffed',2*u);
@@ -279,7 +279,7 @@ window.createCourt = function (canvas, park, hits) {
     if(made)burst(age);
     for(let i=0;i<3;i++){
       const {x,y,h:ht}=p[i],me=i===s.owner;
-      tag(x,y+ht*.106,names[i],me?yellow:'#232561',me?ink:'#fff');
+      tag(x,y+ht*.106,names[i],me?yellow:'#fff',ink);
       if(!me&&idle&&s.open===i&&s.showOpen)
         tag(x,y-ht-Math.max(42,60*u)+(reduced?0:3*u*Math.sin(5*t)),'Open!','#64ffc2',ink,true);
       else if(me&&idle){
