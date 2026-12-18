@@ -585,6 +585,7 @@ window.createArena = function(canvas,park,targets,choose) {
     groundShadow(x,ground,r,(1-drop)*.49);
     ball(x,y,r,-.5+(b.x<a.x?-5:5)*q);
   }
+  const callOpen=s=>s.passReady&&(!steps||!s.suggestion||s.suggestion==='primary');
   function livePose(s,p,i,k,rim){
     if(steps){
       if(tipPlay(s))return jumpRole(s,p,i,k);
@@ -631,10 +632,12 @@ window.createArena = function(canvas,park,targets,choose) {
     }else if((s.phase==='play'||s.phase==='ready')&&s.hintKid===i&&!defender&&!offBall){
       pose='call';face=ballSide;
     }
-    if(offBall&&(s.callTime>0||s.passReady&&!s.motion&&!running)&&['play','ready','pass'].includes(s.phase)){
+    if(offBall&&(s.callTime>0||callOpen(s)&&!s.motion&&!running)&&['play','ready','pass'].includes(s.phase)){
       pose='call';face=ballSide;
     }
-    if(i===s.user&&s.guard&&defender){pose='contest';face=ballSide}
+    if(i===s.user&&defender&&(s.guard||steps&&s.guardHeld&&!s.motion&&s.phase==='play')){
+      pose='contest';face=ballSide;
+    }
     if(s.phase==='pass'){
       const to=s.motion.receiver;
       const release=s.motion.release??.288;
@@ -663,12 +666,12 @@ window.createArena = function(canvas,park,targets,choose) {
     if(pose==='drive'||pose==='dribble')progress=clamp(s.bouncePhase??0);
     return {face,pose,progress,still:pose==='call'&&!running};
   }
-  function guideSpot(s,p){
-    const from=p[s.user],to=project(s.guide.x,s.guide.y);
+  function guideSpot(s,p,spot){
+    const from=p[s.user],to=project(spot.x,spot.y);
     const r=Math.max(16,from.h*.23),angle=Math.atan2(to.y-from.y,to.x-from.x);
     let dist=Math.hypot(to.x-from.x,to.y-from.y);
     if(dist<r)return;
-    // Keep the free-play destination marker clear of faces.
+    // Keep the destination marker clear of faces.
     for(let i=0;i<5&&dist>r*3;i++){
       if(!p.some(a=>Math.abs(to.x-a.x)<a.h*.205+r&&
         Math.abs(to.y-a.y+a.h*.73)<a.h*.215+r))break;
@@ -789,7 +792,8 @@ window.createArena = function(canvas,park,targets,choose) {
     if(steps)markCourt(s,rim);
     for(const r of baseRims){paintRim(c,r,r===rim?dip:0,false);paintRim(c,r,0,true)}
     if(scored)celebrate(rim,k);
-    const guide=!steps&&s.guide&&guideSpot(s,p);
+    const spot=steps?s.red&&!s.motion&&s.phase==='play'&&s.guardGuide:s.guide;
+    const guide=spot&&guideSpot(s,p,spot);
     const screen=!s.red&&s.owner===s.user&&s.phase==='play'?s.screener:-1;
     const blue='#69caff';
     const free=i=>i!==s.user&&i!==screen&&(i===s.hintKid||i===s.outlet||steps&&i===s.passTarget)&&!s.red&&
@@ -799,7 +803,7 @@ window.createArena = function(canvas,park,targets,choose) {
       s.phase==='pass'&&k<(s.motion.release??.19)||s.phase==='shot'&&k<.3245;
     const carrier=carrying?s.owner:steps&&checkPlay(s)&&k<.22?s.checker:-1;
     const assignment=!scored&&s.locked&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
-    const open=s.passReady&&s.locked&&!s.red&&!s.motion&&s.user!==s.owner&&['ready','play'].includes(s.phase);
+    const open=callOpen(s)&&s.locked&&!s.red&&!s.motion&&s.user!==s.owner&&['ready','play'].includes(s.phase);
     const hands=[],roles=[];
     for(const i of order){
       const {x,y,h:ht}=p[i],me=i===s.user;
@@ -849,7 +853,7 @@ window.createArena = function(canvas,park,targets,choose) {
       c.save();
       c.globalAlpha=p.some(a=>Math.abs(guide.x-a.x)<a.h*.42&&
         guide.y>a.y-a.h*1.07&&guide.y<a.y+a.h*.1)?.63:.87;
-      if(s.red)floorButton(guide,true,s.t);
+      if(s.red)floorButton(guide,false,s.t);
       else{
         const {x,y,r}=guide;
         ellipse(x,y,r*.91,r*.50,'#56ffc956',ink,r*.24);

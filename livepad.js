@@ -206,6 +206,8 @@ window.createLivePad = function(match, actions) {
     action.classList.toggle('calling',offBall && s.callTime > 0);
     action.classList.toggle('openLane',offBall && playing && s.passReady);
     pass.classList.toggle('running',locked && (offBall || defence) && s.runTime > 0);
+    pass.classList.toggle('matched',locked && defence && playing && !!s.inPosition);
+    action.classList.toggle('inPosition',guarding && (!locked || playing && s.inPosition));
     if (!aiming) {
       text(mode,s.mode || (defence ? 'Defence' : 'Offence'));
       text(message,s.message || '');

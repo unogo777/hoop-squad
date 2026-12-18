@@ -128,7 +128,8 @@
 #livePass span{font-size:.91em}
 #livePass[data-command=match] span{font-size:.74em;letter-spacing:.012em;white-space:nowrap}
 #card .callTip{color:#70ffc2}
-#liveAction.guarding,#liveAction.openLane,#livePass.running{--glint:#d1ffc1;--tone:#6bffc4;--shade:#23dc97;--bevel:#10a582}
+#liveAction.inPosition,#liveAction.openLane,#livePass.running[data-command=cut],#livePass.matched{--glint:#d1ffc1;--tone:#6bffc4;--shade:#23dc97;--bevel:#10a582}
+#liveAction.guarding:not(.inPosition){outline:3px solid #fff3bc;outline-offset:2px}
 #liveAction.openLane{outline:3px solid #a5ffe4;outline-offset:2px}
 #liveAction.calling svg{animation:liveSignal .55s ease-in-out 2;transform-origin:50% 90%}
 #livePass.running svg{animation:liveBounce .35s ease-out 2}

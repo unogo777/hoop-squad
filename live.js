@@ -233,7 +233,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
   function stats(){
     const count=(num,label)=>'<div><b>'+num+'</b>'+label+'</div>';
     if(s.locked)return '<div class="matchStats">'+count(s.personal.points,'Your points')+
-      count(s.personal.assists,'Your assists')+count(s.personal.opens,'Got open')+'</div>';
+      count(s.personal.assists,'Your assists')+count(s.personal.opens,'Got open')+count(s.personal.stops,'Stops')+'</div>';
     return '<div class="matchStats">'+count(s.assists,'Assists')+count(s.boards,'Rebounds')+count(s.learned.length,'Plays learnt')+'</div>';
   }
   function finish(){
@@ -256,7 +256,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
         (s.full?' · Next arrow '+(s.ap===null?'?':s.ap?'Red':'White'):'')+'</p>':
         '<p class="fine">House rules · First to '+s.goal+' · '+(s.full?'Attack right.':'Scorers restart outside the arc.')+'</p>')+
       btn('resume',icon('play')+' Resume'+(s.locked?' as '+s.names[s.user]:''),'primary')+
-      row(btn('pickPlayer','Pick a player')+btn('howLive','Controls'))+
+      row(btn('pickPlayer','Pick a player')+btn('howLive','Controls')+btn('guardDrill','Defence drill'))+
       (s.steps?row(btn('rules','Rules')+btn('stepPlays','Playbook')+btn('guided','Guided')):btn('guided','Guided game'))+
       row(btn('menu','Home')+btn('restart','Restart')),resume);
     button('resume',resume);button('menu',home);
@@ -264,6 +264,11 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     button('pickPlayer',()=>pick(n));
     button('guided',()=>{stop();guided(n)});
     button('howLive',help);
+    button('guardDrill',()=>{
+      const drills=bookItems(n).filter(item=>item.side==='defence');
+      const drill=drills.find(item=>!item.done)||drills[Math.floor(Math.random()*drills.length)];
+      stop();practice(n,drill.id,()=>start(n));
+    });
     if(s.steps){
       button('rules',()=>showRulebook(ui,n,()=>{hideDialog();pause()}));
       button('stepPlays',plays);
@@ -275,9 +280,9 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       dialog('Step by step',
         para('<b>Tap an arrow below the court.</b> Everyone moves once. Orange warns of backcourt.')+
         para('<b>With the ball</b> · Tap a white shirt to pass or Shoot to try a basket. Keep dribbling until you tap Stop.')+
-        para('<b>Call</b> asks for a pass to you. If Red is in the way, tap Cut to get open.')+
+        para('<b>Call</b> asks for a pass to you. Green means call now. Cut to get open or Stay to give a teammate room.')+
         para('<b>Blocked?</b> Pass to the green ring or dribble past the blue ring. Your teammate stands still to slow Red down.')+
-        para('<b>On defence</b> guard the player with the shield. Hint lights up a move. Rules opens a quiz.')+
+        para('<b>Guard</b> the player with the shield. Tap Hint to see where to stand. Deny blocks a pass. Help stops a drive. Close puts your hands up. Steal risks a foul.')+
         row(btn('liveVoice','Voice '+(ui.voice()?'on':'off'))+btn('liveBack','Got it!','primary')),back);
       button('liveBack',back);button('liveVoice',()=>{ui.toggleVoice();help()});return;
     }
@@ -286,7 +291,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       para('<b>Blocked?</b> Pass to the green ring or dribble past the teammate standing still in the blue ring.')+
       para('<b>Two-dribble challenge</b> · Take up to two bounces. Then pivot on one foot.')+
       para('<b>Pass</b> or tap a white shirt. Red can catch it! Hold Shoot and release in green.')+
-      para((s.locked?'<b>Match up</b> to guard the player with the gold shield.':'<b>Switch</b> defenders.')+' Hold Guard in a passing lane to steal.')+
+      para((s.locked?'<b>Match up</b> follows the gold shield. Green means you’re in position.':'<b>Switch</b> defenders.')+' Hold Guard in a passing lane to steal.')+
       '<p class="fine">Hint slows play. Use arrows to move, X for the small button and Space for the big one.</p>'+
       row(btn('liveVoice','Voice '+(ui.voice()?'on':'off'))+btn('liveBack','Got it!','primary')),back);
     button('liveBack',back);button('liveVoice',()=>{ui.toggleVoice();help()});
