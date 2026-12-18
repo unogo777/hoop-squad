@@ -1,6 +1,6 @@
 // build.cjs fills the cache version and file list for the published game only.
-const VERSION = '09f3b51ba5c3bcf7';
-const FILES = ["./","index.html","game.css","audio.js","players.js","coach.js","court.js","game.js","game.webmanifest","sources.md","assets/bangers-LICENSE.txt","assets/bangers.woff2","assets/icon.png","assets/icon.svg","assets/lilita-one-LICENSE.txt","assets/lilita-one.woff2","assets/nunito-LICENSE.txt","assets/nunito.woff2","assets/park.webp","assets/poster.webp","assets/title.svg"];
+const VERSION = 'c602bffcb4a69278';
+const FILES = ["./","index.html","game.css","audio.js","players.js","coach.js","court.js","gym.js","arena.js","matches.js","game.js","game.webmanifest","sources.md","assets/bangers-LICENSE.txt","assets/bangers.woff2","assets/icon.png","assets/icon.svg","assets/lilita-one-LICENSE.txt","assets/lilita-one.woff2","assets/nunito-LICENSE.txt","assets/nunito.woff2","assets/park.webp","assets/poster.webp","assets/title.svg"];
 const scope = self.registration.scope;
 const prefix = 'hoop-squad:' + scope + ':';
 const cacheName = prefix + VERSION;
@@ -11,6 +11,9 @@ if (VERSION) {
     event.waitUntil((async () => {
       const cache = await caches.open(cacheName);
       await cache.addAll([...urls].map(url => new Request(url, { cache: 'reload' })));
+      // A Home Screen app may stay open for days. Make the completed cache
+      // available on its next navigation without interrupting an active game.
+      await self.skipWaiting();
     })());
   });
 

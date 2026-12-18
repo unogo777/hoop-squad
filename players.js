@@ -1,23 +1,35 @@
-// HOOP SQUAD • The five players share one articulated, 200-unit rig.
+// HOOP SQUAD • The ten players share one articulated, 200-unit rig.
 // Coordinates in this file face right. Jersey numbers stay readable either way.
 (() => {
   "use strict";
   const ink = "#191637", white = "#fffdf1", gold = "#ffcd28", sun = "#ffef93";
   const blue = { shirt:"#2664fa", shade:"#23349b", hi:"#68c9ff", trim:gold, boot:"#ffa91e" };
   const red = { shirt:"#fc494c", shade:"#ad2046", hi:"#ff9363", trim:white, boot:"#ff544a" };
+  // Kai, Maya, Leo, Sam and Ivy keep their practice IDs. Zoe, Ben, Jay,
+  // Mia and Noah join for matches.
   const team = [
     { ...blue, n:7, skin:"#ffb66d", shadow:"#dc6340", light:"#ffdc91", cheek:"#fa7959", hair:"#201d3d", glint:"#343f89" },
     { ...blue, n:4, skin:"#ae5136", shadow:"#713049", light:"#ea8449", cheek:"#e4514b", hair:"#35203d", glint:"#6b3552" },
     { ...blue, n:11, skin:"#e98a4e", shadow:"#af4340", light:"#ffc26a", cheek:"#e85545", hair:"#723038", glint:"#c05932" },
     { ...red, n:3, skin:"#85412f", shadow:"#532541", light:"#c36e45", cheek:"#b64344", hair:"#231b35", glint:"#52304b" },
-    { ...red, n:8, skin:"#ffcf98", shadow:"#eb8566", light:"#fff3b2", cheek:"#ff866d", hair:"#e96b22", glint:"#ffa827" }
+    { ...red, n:8, skin:"#ffcf98", shadow:"#eb8566", light:"#fff3b2", cheek:"#ff866d", hair:"#e96b22", glint:"#ffa827" },
+    { ...blue, n:5, skin:"#ffc188", shadow:"#e77a54", light:"#ffebbc", cheek:"#ff8161", hair:"#ffb520", glint:"#ffed76" },
+    { ...blue, n:6, skin:"#c66b3e", shadow:"#84344a", light:"#ff9954", cheek:"#dc5a43", hair:"#302444", glint:"#674465" },
+    { ...red, n:9, skin:"#ab5635", shadow:"#733047", light:"#f4904e", cheek:"#df584b", hair:"#4d2330", glint:"#b64f28" },
+    { ...red, n:2, skin:"#ffae78", shadow:"#dc5e49", light:"#ffdb9f", cheek:"#ff775d", hair:"#2c1b43", glint:"#684287" },
+    { ...red, n:1, skin:"#713535", shadow:"#43203b", light:"#ac5641", cheek:"#a2373a", hair:"#21182e", glint:"#4a2946" }
   ];
   const numbers = {
     7:"M-8 -10H8V-5L-1 11H-8L1 -5H-8Z",
     4:"M-7 -10H-1L-5 1H0V-7H6V1H9V6H6V11H0V6H-10V0Z",
     11:"M-11 -7L-6 -10H-2V11H-8V-4L-11 -2ZM1 -7L6 -10H10V11H4V-4L1 -2Z",
     3:"M-8 -10H5L8 -7V-2L5 0L8 3V8L5 11H-8V6H2V3H-5V-2H2V-5H-8Z",
-    8:"M-5 -10H5L8 -7V-2L6 0L8 3V8L5 11H-5L-8 8V3L-6 0L-8 -2V-7ZM-2 -6V-2H2V-6ZM-2 2V6H2V2Z"
+    8:"M-5 -10H5L8 -7V-2L6 0L8 3V8L5 11H-5L-8 8V3L-6 0L-8 -2V-7ZM-2 -6V-2H2V-6ZM-2 2V6H2V2Z",
+    5:"M8 -10V-5H-2V-2H5L8 1V8L5 11H-8V6H2V3H-8V-10Z",
+    6:"M-5 -10H7V-5H-2V-2H5L8 1V8L5 11H-5L-8 8V-7ZM-2 2V6H2V2Z",
+    9:"M-5 -10H5L8 -7V8L5 11H-7V6H2V3H-5L-8 0V-7ZM-2 -5V-1H2V-5Z",
+    2:"M-8 -10H5L8 -7V0L-2 5V6H8V11H-8V2L2 -3V-5H-8Z",
+    1:"M-7 -7L-1 -10H4V6H8V11H-7V6H-2V-4L-7 -2Z"
   };
   const paths = new Map();
   const mix = (a,b,s) => a+(b-a)*s;
@@ -65,6 +77,24 @@
     line(white,15,kneeX,kneeY+5,x,y-14);
     line(s.shirt,2.5,kneeX-7,kneeY+6,kneeX+6,kneeY+6);
     shoe(x,y,s,roll,rear);
+  }
+  // Feet travel back while planted, then swing underneath the raised knee.
+  // A running foot points ahead throughout, including on the recovery step.
+  function runningLeg(s,hipX,hipY,stride,recovery) {
+    const up=Math.max(0,recovery);
+    const ankleX=hipX+33*stride-12*up;
+    const ankleY=184-10*up-7*Math.abs(stride)-6*Math.max(0,-stride);
+    const kneeX=hipX+17*stride+8*up+8;
+    const kneeY=hipY+21-6*up;
+    const roll=.78*Math.max(0,-stride)-.18*Math.max(0,stride)+up*.18;
+    line(ink,22,hipX,hipY,kneeX,kneeY,ankleX,ankleY);
+    line(s.shadow,15,hipX,hipY,kneeX,kneeY,ankleX,ankleY);
+    line(s.skin,11,hipX-1,hipY,kneeX-1,kneeY-1,ankleX,ankleY);
+    const sockX=mix(kneeX,ankleX,.37), sockY=mix(kneeY,ankleY,.37);
+    line(white,15,sockX,sockY,ankleX,ankleY);
+    c.save();c.translate(sockX,sockY);c.rotate(Math.atan2(kneeX-ankleX,ankleY-kneeY));
+    line(s.shirt,2.5,-6,0,6,0);c.restore();
+    shoe(ankleX-Math.sin(roll)*13,ankleY+Math.cos(roll)*13,s,roll,false);
   }
   function jersey(s,face) {
     // Shorts
@@ -125,6 +155,20 @@
       path("M-34 46Q-54 39 -53 57Q-66 58 -63 71Q-70 82 -54 83Q-41 86 -42 71Q-29 64 -34 46M33 49Q46 50 46 60Q60 64 53 77Q54 90 39 83Q32 81 33 76Q20 61 33 49",s.hair,4);
       line(s.glint,6,-43,50,-49,59); line(s.glint,5,-57,65,-61,74);
       line(s.shirt,6,-53,56,-43,65); line(s.shirt,6,39,68,47,60);
+    } else if (i===5) {
+      // Zoe's high ponytail.
+      path("M-29 26C-48 26 -35 75 -74 73Q-65 64 -67 52Q-78 4 -43 5Q-27 4 -23 20Z",s.hair,4);
+      path("M-34 13Q-62 2 -61 44Q-55 17 -34 13M-44 23Q-52 27 -56 49Q-49 33 -44 38Z",s.glint);
+      oval(-33,19,7,13,s.shirt,3,.44);
+    } else if (i===8) {
+      for(const side of [-1,1]) {
+        c.save();c.scale(side,1);
+        oval(36,13,18,18,s.hair,4);
+        path("M23 13Q31 -13 48 9Q31 5 28 18Z",s.glint);
+        path("M26 4Q37 -9 47 4",null,2.5,"#ff9363");
+        line(s.shirt,7,27,12,39,25);
+        c.restore();
+      }
     }
     oval(-1,43,42,36,s.hair,4);
   }
@@ -148,10 +192,44 @@
       path("M-43 29Q-42 21 -34 23Q-41 8 -23 11Q-14 -2 -5 7Q7 -1 17 7Q29 0 34 11Q20 7 20 19Q6 11 0 22Q-12 15 -18 28Q-31 20 -36 33Z",s.glint);
       path("M-38 20Q-39 7 -26 10Q-15 -2 -5 6Q4 0 12 4",null,3,"#ffbf61");
       path("M-14 26Q-10 32 -1 27M19 20Q24 26 31 20",null,3,s.glint);
-    } else {
+    } else if (i===4) {
       path("M-32 55Q-51 47 -43 30C-38 5 -10 -8 14 5Q43 -1 45 35Q28 33 20 19Q13 37 -14 39L-26 55Z",s.hair,4);
       path("M-38 35Q-32 5 3 6L-4 13Q11 7 14 12Q2 29 -20 32L-8 21Q-30 24 -38 35M24 9Q36 9 40 26Z",s.glint);
       path("M-39 26Q-28 4 1 5",null,3,sun);
+    } else if (i===5) {
+      path("M-36 50Q-51 24 -27 10Q-12 -1 2 4Q21 -3 35 11Q45 21 43 35Q29 34 15 19Q11 35 -10 38L-6 29Q-20 42 -26 56Z",s.hair,4);
+      path("M-40 32Q-30 8 -6 9L-21 19Q0 11 13 11Q2 23 -16 24L-12 18ZM17 9Q30 10 39 27Z",s.glint);
+      path("M-35 21Q-24 5 -6 7",null,3,white);
+      line(s.shirt,4,-26,25,-19,34);
+      line(s.shirt,4,-21,21,-14,30);
+    } else if (i===6) {
+      // Ben's swept quiff and cropped sides.
+      path("M-32 48Q-47 30 -38 17Q-29 2 -11 6Q3 -7 31 0L26 5L45 4Q42 19 34 22L42 29Q28 30 12 22Q-13 18 -21 39L-25 52Z",s.hair,4);
+      path("M-36 32Q-34 11 -8 11Q4 2 25 3L17 10L32 10Q20 17 0 16Q-22 16 -36 32Z",s.glint);
+      path("M-36 22Q-26 5 -11 9Q-1 1 11 1",null,3,"#ffab60");
+      line(s.light,3,-39,37,-31,32);
+    } else if (i===7) {
+      // Jay's two-tone twists.
+      path("M-39 47Q-58 23 -32 11Q-24 -2 1 6Q23 0 37 14L40 31Q0 21 -20 36L-25 53Z",s.hair,4);
+      for(let j=-2;j<=2;j++){
+        c.save();c.translate(j*16,Math.abs(j)*4+4);c.rotate(-j*.25);
+        path("M-8 18V-1Q0 -12 8 -2L10 19Q10 30 1 30Q-8 30 -8 18Z",s.hair,3.5);
+        line(s.glint,5,-3,0,-2,13);line("#f4a246",8,0,21,1,24);
+        c.restore();
+      }
+    } else if (i===8) {
+      path("M-37 49Q-49 14 -18 7Q18 -4 35 15Q44 23 43 37L22 34L18 25L16 35L-9 36L-13 28Q-18 51 -24 68L-31 44Z",s.hair,4);
+      path("M-37 37Q-37 17 -19 11L-25 24L-30 21ZM-15 26Q-9 11 7 8L1 24L-4 18ZM13 10L21 23L19 15L33 25Q32 14 13 10Z",s.glint);
+      path("M-34 20Q-22 7 -8 8",null,3,"#ff9871");
+      line(s.shirt,4,-30,28,-18,33);
+    } else {
+      // Noah's flat top, headband and shaved lightning stripe.
+      path("M-34 51Q-46 28 -37 4Q1 -4 35 4Q41 14 39 32L-17 35L-25 50Z",s.hair,4);
+      path("M-35 22L-32 8Q0 0 32 7L34 13Q6 9 -20 18L-15 12Z",s.glint);
+      path("M-37 10L-35 5L-7 2",null,3,"#ffad51");
+      path("M-41 25Q-7 13 40 20L41 31Q0 26 -41 37Z",s.shirt,3.5);
+      line(white,2.5,-38,28,-7,22,23,21);
+      path("M-39 42L-24 35L-29 41L-23 40L-35 48L-32 42Z",s.light);
     }
   }
   function eye(x,y,far,shut,happy,up,lash) {
@@ -180,12 +258,17 @@
     path("M-26 43L-24 61Q-22 78 -7 81Q-21 70 -17 47Z",s.light);
     oval(-10,67,7,3.7,s.cheek,0,.1);
     oval(36,64,4.2,3,s.cheek);
-    if (i===2||i===4) {
+    if (i===2||i===4||i===5) {
       for(const [x,y] of [[-14,65],[-8,66],[-11,69],[35,65],[39,62]]) oval(x,y,1.1,1,s.hair);
     }
     hair(i,s);
-    eye(0,55,false,shut,happy,up,i===1||i===4);
-    eye(28,53,true,shut,happy,up,i===1||i===4);
+    const lashes=i===1||i===4||i===5||i===8;
+    eye(0,55,false,shut,happy,up,lashes);
+    eye(28,53,true,shut,happy,up,lashes);
+    if (i===6) {
+      path("M-27 45L-13 48M12 49L18 48M-13 44L12 43L11 57Q11 67 0 67Q-13 68 -13 55ZM18 43L39 42L39 54Q39 65 28 65Q18 65 18 55Z",null,4.6);
+      path("M-27 45L-13 48M12 49L18 48M-12 44L11 43M19 43L38 42",null,2.2,s.hi);
+    }
     path("M16 59Q21 61 17 63",null,2.5,s.shadow);
     if (happy) {
       path("M1 69Q16 70 26 66Q24 82 13 82Q5 82 1 69Z",ink,2.5);
@@ -198,33 +281,64 @@
 
   // Returns the ball centre at the hand, in the caller's coordinate system.
   // Shooting and passing wind up through 0.23, then release at 0.55.
+  // A contest or rebound peaks at progress 0.5. Drive and dribble return
+  // the top of the bounce so the court can draw the ball's flight.
   window.drawKid = function(ctx,{id=0,x,y,h,face=1,pose="idle",t=0,progress=0,reduced=false}) {
     c=ctx;
     const s=team[id], phase=t*4.5+id*1.79, wave=reduced?0:Math.sin(phase);
     const p=Math.max(0,Math.min(1,progress));
     const shot=pose==="shoot", pass=pose==="pass", defend=pose==="defend", ready=pose==="ready";
     const cheer=pose==="cheer", dribble=pose==="dribble", catching=pose==="catch";
+    const drive=pose==="drive", running=drive||pose==="run";
+    const contest=pose==="contest", rebound=pose==="rebound";
+    const runPhase=t*13+id*1.79;
+    const cycle=running?(reduced?.5:Math.sin(runPhase)):0;
+    const swing=running&&!reduced?Math.cos(runPhase):0;
+    const high=rebound?1-ease(.54,1,p):0;
     const reach=catching?1-ease(0,.86,p):0;
     const go=ease(.23,.55,p), wind=ease(0,.23,p)-go;
     const follow=ease(.55,.75,p);
-    const jump=shot?ease(.25,.57,p)-ease(.57,.95,p):cheer?Math.sin(p*Math.PI):0;
+    const jump=shot?ease(.25,.57,p)-ease(.57,.95,p):cheer||contest||rebound?Math.sin(p*Math.PI):0;
     const lift=(reduced?5:shot?21:28)*jump;
     const sway=defend?wave*9:ready?wave*4:wave*1.8;
     const dip=defend?8:dribble?5:shot||pass?8*wind:ready?3:0;
-    const bx=sway+(shot?-5*go:pass?6*go:dribble?5:7*reach);
-    const by=wave*1.8+dip-lift;
-    const tilt=shot?-.24*go:cheer?-.11:defend?.055:dribble?.07:-.035;
+    const bx=sway+(shot?-5*go:pass?6*go:dribble?5:running?4:7*reach);
+    const by=wave*1.8+dip-lift+(running?5-7*cycle*cycle:0);
+    const tilt=shot?-.24*go:rebound?-.22*high:contest?-.11:running?.14:cheer?-.11:defend?.055:dribble?.07:-.035;
     const stride=defend?12:ready?6:dribble?7:-4*jump;
     const step=defend?wave*6:0;
     c.save(); c.translate(x,y); c.scale(face*h/200,h/200); c.translate(0,-200);
     c.lineJoin="round"; c.lineCap="round";
-    leg(s,bx+15,by+143,24+stride+step,198-lift+Math.min(0,step),-.025*jump,false);
-    leg(s,bx-15,by+143,-23-stride+step,198-lift+Math.min(0,-step)-jump*4,-.16*jump,true);
+    if (running) {
+      runningLeg(s,bx+7,by+141,cycle,swing);
+      runningLeg(s,bx-7,by+141,-cycle,-swing);
+    } else {
+      leg(s,bx+15,by+143,24+stride+step,198-lift+Math.min(0,step),-.025*jump,false);
+      leg(s,bx-15,by+143,-23-stride+step,198-lift+Math.min(0,-step)-jump*4,-.16*jump,true);
+    }
     c.translate(bx,by);
 
     let ballX=51, ballY=114, turnShoulder=0;
     let far=[38,119,34,133,false,.3], near=[-42,117,-28,130,false,-.3];
-    if (dribble) {
+    if (running) {
+      const pump=(cycle+1)/2;
+      near=[-49+38*pump,109+20*pump,-52+64*pump,138-31*pump,false,.9];
+      if (drive) {
+        ballX=63+4*pump;ballY=122+4*wave;
+        far=[42,108,ballX-3,ballY-16,true,1.88];
+      } else {
+        far=[46-34*pump,113+14*pump,58-21*pump,89+48*pump,false,.8];
+      }
+    } else if (contest) {
+      far=[39,66,47,24,true,.04];
+      near=[-45,65,-51,24,true,-.05];
+    } else if (rebound) {
+      ballX=51+4*high+12*Math.sin(Math.PI*high);
+      ballY=114-94*high;
+      turnShoulder=12*high;
+      far=[43+11*high,125-60*high,ballX+1+13*high,ballY+10,true,-.4*high];
+      near=[-21+53*high,135-49*high,ballX-17+5*high,ballY+8+6*high,true,.97-.48*high];
+    } else if (dribble) {
       ballX=60; ballY=124+wave*3;
       far=[42,105,ballX-2,ballY-16,true,1.88];
       near=[-45,116,-31,130,false,-.35];
@@ -250,9 +364,9 @@
     arm(s,20,99,...far,false);
     jersey(s,face);
     c.save();
-    c.translate(shot?-4*go:0,78); c.rotate(tilt+wave*.022); c.translate(0,-78);
+    c.translate(shot?-4*go:-4*high,78); c.rotate(tilt+wave*.022); c.translate(0,-78);
     const blink=!reduced && (t+id*1.427)%3.81<.10;
-    head(id,s,blink||cheer,cheer||ready||pose==="idle",shot?2*go:0);
+    head(id,s,blink||cheer,cheer||ready||pose==="idle",shot?2*go:contest?2:2*high);
     c.restore();
     arm(s,-21+turnShoulder,99,...near,true);
     c.restore();

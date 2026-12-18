@@ -29,7 +29,11 @@
 <section id="titleScreen" aria-label="Hoop Squad main menu">
   <div class="brand">
     <h1><img src="assets/title.svg" alt="Hoop Squad"></h1>
-    <button id="play" class="btn primary"><svg class="icon"><use href="#i-play"/></svg><span>Play</span></button>
+    <button id="play" class="btn primary"><svg class="icon"><use href="#i-play"/></svg><span>Play drills</span></button>
+    <div class="subbuttons modes">
+      <button id="three" class="btn"><strong>3v3</strong><span>Half court</span></button>
+      <button id="five" class="btn"><strong>5v5</strong><span>Full court</span></button>
+    </div>
     <div class="subbuttons">
       <button id="help" class="btn secondary"><svg class="icon"><use href="#i-help"/></svg>How to play</button>
       <button id="locker" class="btn secondary"><svg class="icon"><use href="#i-cup"/></svg>Badges</button>
@@ -39,6 +43,12 @@
 <section id="match" hidden aria-label="Basketball court">
   <img id="park" src="assets/park.webp" alt="" hidden>
   <canvas id="court" aria-hidden="true"></canvas>
+  <canvas id="arena" aria-hidden="true"></canvas>
+  <div id="targets"></div>
+  <div id="scoreboard" aria-live="polite">
+    <div class="teams"><span>Blue <b id="us">0</b></span><span><b id="them">0</b> Red</span></div>
+    <div id="goal"></div>
+  </div>
   <div class="topLeft">
     <div class="scorebox"><strong id="score">0</strong> PTS</div>
     <div id="stars" aria-label="Team stars"></div>
@@ -54,6 +64,7 @@
       </div>
     </div>
     <button class="btn primary" id="shoot">Shoot</button>
+    <button class="btn primary" id="action">Hands up</button>
   </div>
   <div id="banner" hidden role="status"></div>
 </section>
@@ -67,6 +78,9 @@
 <script src="coach.js"></script>
 <script src="players.js"></script>
 <script src="court.js"></script>
+<script src="gym.js"></script>
+<script src="arena.js"></script>
+<script src="matches.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

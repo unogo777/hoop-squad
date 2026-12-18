@@ -84,4 +84,46 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
 #card .wrong{background:#403686;box-shadow:none;color:#c0c5ee}
 #card .feature{font-size:3rem;line-height:0;color:var(--yellow);filter:drop-shadow(0 4px 0 #10113a)}
 #card .readPrompt{font:.95rem Lilita,sans-serif;color:#c5d5ff;min-height:44px}
+.brand{gap:calc(1.46 * var(--unit))}
+#play{font-size:calc(3.58 * var(--unit));height:1.71em;padding:.22em .2em;width:86%}
+.modes .btn{font-size:calc(1.6 * var(--unit));width:48%;min-height:0;padding:.27em .2em .54em;gap:.04em;flex-direction:column;overflow:hidden}
+.modes strong{font:2.45em/.99 Bangers,sans-serif;letter-spacing:.05em;filter:drop-shadow(0 .04em #0e193d)}
+.modes span{position:relative}
+.modes button:before{content:"";position:absolute;width:100%;height:150%;left:-33%;top:-10%;border-radius:50%;border:.2em solid #ffffff17;box-shadow:0 0 0 .64em #ffffff0c}
+#three{background:linear-gradient(#13c8d6,#0273ad 85%);box-shadow:inset 0 .15em #71f6ff,inset 0 -.2em #024f95,0 .18em var(--ink),0 .26em .35em #10103143}
+#five{background:linear-gradient(#a563fb,#6b3ac8 85%);box-shadow:inset 0 .15em #dc9dff,inset 0 -.2em #45269a,0 .18em var(--ink),0 .26em .35em #10103143}
+#arena,#targets,#scoreboard,#action,.duel #court,.duel #hits,.duel .topLeft,.duel #shoot{display:none}
+.duel #arena{display:block;position:absolute;inset:0;width:100%;height:100%}
+.duel #targets{display:block;position:absolute;inset:0;pointer-events:none}
+.duel .target{pointer-events:auto;touch-action:none;position:absolute;transform:translate(-50%,-50%);border-radius:45%}
+.duel #scoreboard{display:flex;position:absolute;left:var(--side);top:var(--top);gap:.55em;align-items:center;pointer-events:none}
+.teams,#goal{font:1.12rem Lilita,sans-serif;display:flex;align-items:center;border:.16rem solid var(--ink);border-radius:.93rem;box-shadow:0 .13rem var(--ink),0 .2rem .4rem #14134c44;background:#1a1a52;overflow:hidden}
+.teams span{display:flex;align-items:center;gap:.5rem;padding:.25rem .83rem;background:linear-gradient(#2774ff,#2139b9);text-shadow:0 .09rem #0e1655}
+.teams span+span{background:linear-gradient(#fa4854,#bc1b46);border-left:.15rem solid var(--ink)}
+.teams b{font:1.92rem/1.14 Bangers,sans-serif}
+#goal{font-size:1rem;color:#ffdc39;min-height:2.67rem;padding:.4em .9em}
+.duel #action{display:flex;font-size:clamp(25px,5.15vmin,64px);min-height:0;white-space:nowrap;flex-shrink:0;width:26%;padding:.2em}
+#action:disabled{filter:saturate(.6);opacity:.87}
+#action.guide{color:white;text-shadow:0 .06em #091339;background:linear-gradient(#2c8aff,#354bd1);box-shadow:inset 0 .08em #69dfff,inset 0 -.12em #2433a7,0 .09em #111337}
+.duel #banner{top:26%;font-size:min(8.4vmin,90px)}
+.duel #label{color:#6af4ff}
+#card .matchStats{display:flex;width:100%;justify-content:space-around;gap:.55rem}
+.matchStats div{background:#1415448c;padding:.7rem .2rem;border-radius:.85rem;flex:1;font:1rem Lilita,sans-serif}
+.matchStats b{display:block;font:2rem/1.2 Bangers,sans-serif}
+@media(max-aspect-ratio:1/1){
+ .brand{gap:1.8vh;padding-bottom:max(4.7vh,env(safe-area-inset-bottom))}
+ #play{width:calc(48 * var(--unit));font-size:calc(5.2 * var(--unit))}
+ .modes .btn{font-size:calc(2.42 * var(--unit))}
+ .duel #action{font-size:5vw}
+}
+@media(max-width:650px){
+ #goal{position:absolute;top:115%;font-size:.89rem;min-height:0;padding:.22em .6em}
+ .duel #action{font-size:5vw}
+ .teams span{font-size:.92rem;padding:.18rem .65rem}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .modes .btn{font-size:max(12px,calc(1.64 * var(--unit)));flex-direction:row;gap:.4em}
+ .modes strong{font-size:1.7em}
+ .duel #action{font-size:5.7vh}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

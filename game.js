@@ -47,6 +47,7 @@
   });
   button('read',()=>{
     if(!save.sound){setSound(true);persist();wake()}
+    if(matches.active()){matches.read();return}
     if(s.phase==='ready')speak($('hint').textContent,true);
     else if(s.phase==='aim')speak($('timing').textContent,true);
   });
@@ -67,14 +68,18 @@
   const btn=(id,label,style='')=>'<button class="btn '+style+'" id="'+id+'">'+label+'</button>';
   const row=html=>'<div class="row">'+html+'</div>';
   const para=msg=>'<p>'+msg+'</p>';
+  const matches=createMatches({home,dialog,hideDialog,btn,row,para,button,icon,speak,
+    voice:()=>save.voice,toggleVoice:()=>{
+      save.voice=!save.voice;if(save.voice){setSound(true);wake()}persist();
+    }});
   const prize=n=>Array.from({length:3},(_,i)=>icon('star').replace('class="icon','class="icon'+(i<n?' earned':''))).join('');
   function showHelp(back){
     const tip=(i,text)=>'<div class="tip">'+icon(i)+'<div>'+text+'</div></div>';
     dialog('How to play',
       tip('ball','<b>Hold Shoot.</b> Let go when the marker is in green. Or tap once to start and again to shoot.')+
       tip('play','<b>Tap a blue teammate to pass.</b> Look for space away from red players. Open shots are easier!')+
-      tip('star','<b>Follow the coach.</b> Score with the team play to earn a star. Three stars win a badge.')+
-      '<p class="fine">Find Shootaround in Badges or Pause. Play Team streak together and take turns passing and shooting.</p>'+
+      tip('star','<b>Play drills.</b> Follow the coach to earn stars. Find Shootaround and Team streak in Badges.')+
+      tip('cup','<b>3v3 and 5v5.</b> Protect the hoop! Tap the shield in front of the dribbler. Time Hands up in green. Tap a blue player for the rebound.')+
       btn('voice',icon(save.voice?'sound':'muted')+' Coach voice '+(save.voice?'on':'off'))+
       btn('gotIt','Got it!','primary'),back);
     button('voice',()=>{
@@ -97,11 +102,15 @@
     button('team',()=>start(-2));
   }
   function home(){
+    matches.stop();
     hideDialog();cancelAnimationFrame(raf);s=null;aimPointer=null;
     $('titleScreen').hidden=false;$('match').hidden=$('pause').hidden=true;
-    $('play').querySelector('span').textContent=save.checkpoint?'Resume':'Play';
+    $('play').querySelector('span').textContent=save.checkpoint?'Resume drills':'Play drills';
+    $('three').querySelector('span').textContent=matches.saved(3)?'Resume':'Half court';
+    $('five').querySelector('span').textContent=matches.saved(5)?'Resume':'Full court';
   }
   function pause(){
+    if(matches.active()){matches.pause();return}
     if(!s||pop.open)return;
     if(s.phase==='aim')cancelAim();
     dialog('Time out',para(free()?'Shootaround':pickup()?'Team streak':round().name+' · '+s.stars+' of 3 stars')+
@@ -119,6 +128,8 @@
     start(cp?.round??Math.max(0,next),cp);
   }
   button('play',continueGame);
+  button('three',()=>matches.start(3));
+  button('five',()=>matches.start(5));
   button('help',()=>showHelp(hideDialog));button('locker',badges);button('pause',pause);
   function checkpoint(cardIndex=null){
     if(practice())return;
@@ -375,6 +386,6 @@
   });
   home();
   if(document.querySelector('link[rel="manifest"]')&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
   }
 })();

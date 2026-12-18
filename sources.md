@@ -2,11 +2,19 @@
 
 The questions and answers are original, simplified practice situations. Junior competitions can adapt rules to the age group. A local coach can explain how a particular club plays.
 
-Each basket in this practice game is worth two points. The team stars and the larger green zone for open shots are game rewards. Real basketball has no requirement to pass a certain number of times before shooting.
+The 3v3 and 5v5 drills use two points for every basket and no game clock. The numbers tell you how many players are on each side. [Official FIBA 3x3](https://fiba3x3.com/docs/fiba-3x3-basketball-rules-interpretations-yellow-version.pdf#page=3) has its own scoring and timing rules. Team stars, passing goals and a larger green zone for open shots are practice incentives.
 
 ## Making a play together
 
 [Basketball Australia’s guide to the first weeks of training](https://www.australia.basketball/news/4246422/new-parents-guide-to-the-first-weeks-of-training) describes passing out of pressure, changing position after a pass, and practising with three attackers against two defenders. In “Find a teammate” and “Find space”, the child chooses where the team has room to play. Passing to an open teammate is a tactical choice. A player can also shoot when guarded.
+
+## Learning to defend
+
+Start with 3v3 so it’s easier to see who to guard, then try the same moves in 5v5. [FIBA’s mini-basketball manual](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=37) explains how smaller teams give children more chances to practise guarding one player.
+
+- **Get back.** When the other team gets the ball, run back to protect your hoop. Find your player and keep the ball in sight.
+- **Stay in front.** If your player dribbles, slide between them and the hoop. Put your hands straight up when they shoot. [FIBA’s guide to adding defence](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=32) emphasises staying in position and avoiding grabs.
+- **Find the rebound.** After a miss, keep your spot between your player and the hoop, watch where the ball goes and try to catch it. Look for an open teammate. [Basketball Australia’s defence guide](https://www.australia.basketball/news/4601222/closing-the-arc-three-point-defence-and-coach-development) encourages praising a well-defended shot even when the shooter scores.
 
 ## Rules in the game
 
