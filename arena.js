@@ -9,7 +9,7 @@ window.createArena = function(canvas,park,targets,choose) {
   const mix=(x,y,k)=>x+(y-x)*k,clamp=x=>Math.max(0,Math.min(1,x));
   let w,h,d,top,bottom,unit,full,rims,baseRims,options,imagesReady=false;
   let zoom=1,zoomX=1,dx=0,dy=0,hotspots;
-  let live=false,blueHits=[],liveRelease=null;
+  let live=false,players=[],liveRelease=null;
   function project(x,y){
     return {x:dx+zoomX*w*(.5+(x-.5)*(.81+.15*y)),y:dy+zoom*mix(top,bottom,y)};
   }
@@ -19,7 +19,7 @@ window.createArena = function(canvas,park,targets,choose) {
     d=Math.min(2,devicePixelRatio||1,Math.sqrt(4400000/(w*h)));
     unit=Math.min(w/1130,h/730);full=s.full;
     top=h*(w<h?.266:.29);bottom=h*(h<520?.759:w<620?.8:.823);
-    live=s.live===true;blueHits=[];liveRelease=null;
+    live=s.live===true;players=[];liveRelease=null;
     if(live){
       unit=Math.min(w/1120,h/625);
       top=h*(w<h?.29:full?.33:.345);bottom=h*.951;
@@ -132,11 +132,12 @@ window.createArena = function(canvas,park,targets,choose) {
     c.stroke();c.rotate(-a);ellipse(-.44,-.59,.215,.088,cream);
     c.restore();
   }
+  function playerHeight(y){
+    const h0=full?Math.min(h*(live?.169:.157),w*.113):Math.min(h*.211,w*.176);
+    return h0*(.924+y*.152);
+  }
   function points(p){
-    const pts=p.map(({x,y})=>{
-      const h0=full?Math.min(h*(live?.169:.157),w*.113):Math.min(h*.211,w*.176);
-      return {...project(x,y),h:h0*(.924+y*.152)};
-    });
+    const pts=p.map(({x,y})=>({...project(x,y),h:playerHeight(y)}));
     // Bodies have width in the drawing. Allow a little room when their
     // projected silhouettes coincide, especially for the two trailing guards.
     for(let i=0;i<pts.length;i++)for(let j=0;j<i;j++){
@@ -267,16 +268,76 @@ window.createArena = function(canvas,park,targets,choose) {
     }
     return {face,pose:role,progress};
   }
+  function groundShadow(x,y,r,z){
+    const k=clamp(z);
+    c.save();c.globalAlpha=.56-k*.36;
+    ellipse(x,y,r*(1.07-.27*k),r*.29,'#241339');
+    c.restore();
+  }
+  // A pass travels on the same segment used to check for an interception.
+  // Only its vertical displacement curves, rising slightly above chest height.
+  function chestPass(s,k,hand){
+    const m=s.motion,release=m.release??.19;
+    const at=q=>{
+      const x=mix(m.origin.x,m.target.x,q),y=mix(m.origin.y,m.target.y,q);
+      const base=project(x,y),height=playerHeight(y);
+      const z=.524+.225*q*(1-q);
+      return {x:base.x,y:base.y-height*z,ground:base.y,r:Math.max(8,height*(full?.135:.123))};
+    };
+    if(k<release){
+      // The hand reaches forward during the push. Bring the rendered centre
+      // to the release point gradually, including when passing up the court.
+      const a=at(0),q=clamp((k/release-.3)/.7);
+      ball(mix(hand.x,a.x,q),mix(hand.y,a.y,q),a.r,-.5+q*.45);
+      return;
+    }
+    const q=clamp((k-release)/(1-release)),a=at(q);
+    groundShadow(a.x,a.ground,a.r,.55);
+    if(!reduced){
+      for(let j=3;j>=1;j--){
+        const b=at(clamp(q-.023*j));
+        ellipse(b.x,b.y,b.r*(1-j*.2),b.r*(1-j*.2),'#fffac081');
+      }
+    }
+    ball(a.x,a.y,a.r,(m.target.x<m.origin.x?-1:1)*q*5.7);
+  }
+  function looseBall(s){
+    const a=s.loose;
+    if(!a)return;
+    const base=project(a.x,a.y),height=playerHeight(a.y);
+    const r=Math.max(8,height*(full?.135:.123)),z=Math.max(0,a.z);
+    const x=base.x,y=base.y-r-z*(height-r/.55);
+    const radius=r*(reduced?1.37:1.4+.08*Math.sin(9*s.t));
+    groundShadow(x,base.y,r,z);
+    ellipse(x,y,radius,radius,'#ffdc3938',ink,Math.max(3,5.4*unit));
+    ellipse(x,y,radius,radius,null,gold,Math.max(2,3.1*unit));
+    const rotation=Math.sign(a.vx||a.vy)*s.age*Math.min(16,Math.hypot(a.vx,a.vy)*21);
+    ball(x,y,r,rotation);
+    // A small burst picks out the loose ball even among several arms.
+    for(const angle of [-2.17,-1.57,-.97]){
+      const ray=[radius+.34*r,radius+.88*r].map(d=>[x+d*Math.cos(angle),y+d*Math.sin(angle)]);
+      line(ray,ink,Math.max(3,unit*5));line(ray,gold,Math.max(1.8,unit*2.7));
+    }
+  }
   function drawBall(s,p,hands,roles,rim,k){
     const hand=hands[s.owner],owner=p[s.owner],m=s.motion;
     const r=Math.max(8,owner.h*(full?.135:.123));
     let x=hand.x,y=hand.y,angle=-.5,rad=r;
-    // In free play both passer and receiver may keep moving through release.
-    // The ball leaves the passing hand once, then tracks the receiver's hands.
+    if(live&&s.phase==='pass'&&m.origin&&m.target){chestPass(s,k,hand);return}
     if(live&&(!m||liveRelease?.motion!==m))liveRelease=null;
-    if(['dribble','drive'].includes(roles[s.owner].pose)&&!reduced){
-      const phase=(s.t*1.68)%1;
-      y=mix(y,owner.y-r,Math.pow(2*phase-1,2));angle=s.t*3;
+    if(['dribble','drive'].includes(roles[s.owner].pose)){
+      if(live){
+        const phase=clamp(s.bouncePhase??0);
+        // One physical bounce. The ball accelerates down, contacts the
+        // floor at the midpoint, then decelerates up into the hand.
+        const drop=(1-Math.abs(2*phase-1))**2;
+        y=mix(y,owner.y-r,drop);
+        angle-=roles[s.owner].face*phase*Math.PI;
+        groundShadow(x,owner.y,r,(1-drop)*.36);
+      }else if(!reduced){
+        const phase=(s.t*1.68)%1;
+        y=mix(y,owner.y-r,Math.pow(2*phase-1,2));angle=s.t*3;
+      }
     }
     const arc=(a,b,q,lift)=>{
       const gravity=4*lift+Math.abs(a.y-b.y);
@@ -329,27 +390,37 @@ window.createArena = function(canvas,park,targets,choose) {
   }
   // Free play uses the last painted silhouettes, not a collection of DOM
   // buttons chasing moving players. Coordinates are PointerEvent.clientX/Y.
-  function hitKid(clientX,clientY){
-    if(!live||!blueHits.length)return -1;
+  function hitPlayer(clientX,clientY,opponent){
+    if(!live||!players.length)return -1;
     const rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height||clientX<rect.left||clientX>rect.right||clientY<rect.top||clientY>rect.bottom)return -1;
     const x=(clientX-rect.left)*w/rect.width,y=(clientY-rect.top)*h/rect.height;
+    const n=players.length/2;
     let best=Infinity,index=-1;
-    for(let i=0;i<blueHits.length;i++){
-      const a=blueHits[i],rx=Math.max(25,a.h*.475),ry=Math.max(32,a.h*.69);
+    // On offence a red shirt is a valid target only if it is the nearest
+    // player. A tap directly on a blue name always belongs to that player.
+    for(let i=0;i<(opponent?players.length:n);i++){
+      const a=players[i],rx=Math.max(25,a.h*.475),ry=Math.max(32,a.h*.69);
       const tag=a.caption;
-      if(tag&&x>=tag.left&&x<=tag.right&&y>=tag.top&&y<=tag.bottom)return i;
+      if(tag&&x>=tag.left&&x<=tag.right&&y>=tag.top&&y<=tag.bottom)return opponent?-1:i;
       const ax=Math.abs(x-a.x)/rx,ay=Math.abs(y-a.y+a.h*.46)/ry;
-      const score=ax*ax+ay*ay;
-      if(ax<=1&&ay<=1&&score<1.52&&score<best){best=score;index=i}
+      const score=(x-a.x)**2+(y-a.y+a.h*.46)**2;
+      if(ax<=1&&ay<=1&&ax*ax+ay*ay<1.52&&score<best){best=score;index=i}
     }
-    return index;
+    return opponent&&index<n?-1:index;
   }
+  const hitKid=(x,y)=>hitPlayer(x,y,false);
+  const hitOpponent=(x,y)=>hitPlayer(x,y,true);
   function livePose(s,p,i,k,rim){
     const v=s.v[i],running=Math.hypot(v.x,v.y)>.024;
-    const own=s.owner===i,defender=(i<s.n)===s.red;
-    const dx=p[s.owner].x-p[i].x,ballSide=dx>0?1:-1;
+    const loose=s.phase==='loose',own=!loose&&s.owner===i,defender=(i<s.n)===s.red;
+    const focus=loose&&s.loose?project(s.loose.x,s.loose.y):p[s.owner];
+    const dx=(focus?.x??p[i].x)-p[i].x,ballSide=dx>0?1:-1;
     const dir=rim.dir;
+    if(loose){
+      const face=running&&Math.abs(v.x)>.045?Math.sign(v.x):ballSide;
+      return {face,pose:running?'run':'ready',progress:0};
+    }
     let face=defender?ballSide:dir,progress=0;
     let pose=defender?(i===s.user?'idle':'defend'):'idle';
     if(running){
@@ -357,7 +428,10 @@ window.createArena = function(canvas,park,targets,choose) {
       if(pose==='run'&&Math.abs(v.x)>.04)face=v.x>0?1:-1;
     }
     if(own){
-      if(s.phase==='play'||s.phase==='ready')pose=running?'drive':'dribble';
+      if(!running&&s.facing)face=s.facing;
+      if(s.phase==='play'||s.phase==='ready'){
+        pose=s.dribbling?(running?'drive':'dribble'):s.pickedUp?'pivot':'hold';
+      }
       else pose='hold';
     }else if((s.phase==='play'||s.phase==='ready')&&s.hintKid===i&&!defender){
       pose='call';face=ballSide;
@@ -365,8 +439,11 @@ window.createArena = function(canvas,park,targets,choose) {
     if(i===s.user&&s.guard&&defender){pose='contest';face=ballSide}
     if(s.phase==='pass'){
       const to=s.motion.receiver;
-      if(own&&k<.57){
-        pose='pass';progress=clamp(k*1.9);face=p[to].x>p[i].x?1:-1;
+      const release=s.motion.release??.288;
+      if(own&&k<release+.255){
+        pose='pass';progress=k<release?.55*k/release:.55+.45*clamp((k-release)/.255);
+        const dest=s.motion.target;
+        face=dest&&s.motion.origin?(dest.x>s.motion.origin.x?1:-1):p[to].x>p[i].x?1:-1;
       }else if(i===to&&k>.57){
         pose='catch';progress=clamp((k-.57)/.43);face=ballSide;
       }else if(own)pose=running?'run':'ready';
@@ -384,6 +461,7 @@ window.createArena = function(canvas,park,targets,choose) {
     }else if(s.phase==='basket'&&!defender){
       pose='cheer';progress=clamp(k*1.42);
     }
+    if(pose==='drive'||pose==='dribble')progress=clamp(s.bouncePhase??0);
     return {face,pose,progress};
   }
   function guideSpot(s,p){
@@ -421,7 +499,7 @@ window.createArena = function(canvas,park,targets,choose) {
     const k=s.motion?clamp(s.age/s.motion.duration):0;
     const dip=s.phase==='basket'?Math.sin(Math.PI*clamp(k*4)):0;
     const p=points(s.p),order=p.map((_,i)=>i).sort((a,b)=>p[a].y-p[b].y);
-    blueHits=p.slice(0,s.n);
+    players=p;
     c.drawImage(bg,0,0,w,h);
     for(const r of baseRims){paintRim(c,r,r===rim?dip:0,false);paintRim(c,r,0,true)}
     const guide=s.guide&&guideSpot(s,p);
@@ -430,7 +508,7 @@ window.createArena = function(canvas,park,targets,choose) {
     for(const i of order){
       const {x,y,h:ht}=p[i],me=i===s.user;
       ellipse(x+.056*ht,y+.014*ht,ht*.39,ht*.092,'#23153f60');
-      if(i>=s.n&&i!==s.owner)continue;
+      if(i>=s.n&&(i!==s.owner||s.phase==='loose'))continue;
       const tone=me?gold:free(i)?mint:i<s.n?'#7cf4ff':'#ff8a7d';
       const width=Math.max(2,unit*(me?4.5:2.8));
       const base=y+ht*.017,rx=ht*(me?.455:.398),ry=ht*(me?.13:.102);
@@ -454,7 +532,7 @@ window.createArena = function(canvas,park,targets,choose) {
       floorButton(guide,true,s.t);
       c.restore();
     }
-    if(s.phase!=='end')drawBall(s,p,hands,roles,rim,k);
+    if(s.phase!=='end'&&s.phase!=='loose')drawBall(s,p,hands,roles,rim,k);
     if(s.phase==='shot'&&k>.94||s.phase==='basket')paintRim(c,rim,dip,true);
     if(s.phase==='basket')celebrate(rim,k);
     const size=typeSize();
@@ -480,6 +558,7 @@ window.createArena = function(canvas,park,targets,choose) {
     const y=a.y-a.h*rise-(reduced?0:Math.sin(s.t*5)*r*.17);
     c.beginPath();c.moveTo(a.x-r,y-r);c.lineTo(a.x+r,y-r);c.lineTo(a.x,y+.17*r);
     c.closePath();c.fillStyle=gold;c.fill();c.strokeStyle=ink;c.lineWidth=Math.max(2,unit*2.8);c.stroke();
+    if(s.phase==='loose')looseBall(s);
   }
   function draw(s){
     if(!w||w!==canvas.clientWidth||h!==canvas.clientHeight||full!==s.full||live!==(s.live===true)||(!imagesReady&&park.naturalWidth))resize(s);
@@ -553,5 +632,5 @@ window.createArena = function(canvas,park,targets,choose) {
       }
     }
   }
-  return {draw,resize,hitKid};
+  return {draw,resize,hitKid,hitOpponent};
 };

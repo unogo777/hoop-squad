@@ -269,6 +269,15 @@ window.createMatches = function(ui) {
     }
     const lose=!s.practice&&s.wrong>=2&&s.phase!=='rebound';
     animate(bluePass?'pass':s.red?'slide':'sprint',.87,dest,()=>{
+      // An intercepted pass ends the possession on the first catch.
+      if(bluePass){
+        s.red=true;s.mark=-1;s.open=-1;s.roles={};s.mode='Interception';
+        animate('reset',1.08,copy(s.p),()=>{
+          if(s.practice)practiceResult(false,text);
+          else changeEnds(true,true);
+        },{message:text,result:'Red ball!'});
+        return;
+      }
       if(lose){
         if(s.red){
           s.contested=false;s.made=true;s.mark=-1;s.roles={};
@@ -459,10 +468,10 @@ window.createMatches = function(ui) {
   });
   action.addEventListener('pointercancel',e=>{if(s&&pointer===e.pointerId)cancel()});
   action.addEventListener('click',e=>{if(!e.detail)activate(null)});
-  function practiceResult(solved){
+  function practiceResult(solved,reason=''){
     setPhase('complete');s.solved=solved;
     const {title,tip}=info(s.play);
-    const msg=solved?tip:s.red?'Watch the green zone. Keep your hands straight up.':
+    const msg=reason?reason:solved?tip:s.red?'Watch the green zone. Keep your hands straight up.':
       s.open===s.owner?'You found the shot! Try letting go in green.':'Try the team play before taking a tough shot.';
     dialog(solved?'Play star!':'Try it again',para('<strong>'+title+'</strong>')+para(msg)+
       btn('retryPlay',icon(solved?'star':'play')+' Play again','primary')+

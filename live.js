@@ -32,7 +32,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     if(!s)return;
     reset();save();cancelAnimationFrame(raf);s=null;game=null;
     match.classList.remove('live','duel');
-    for(const k of ['step','owner','user','x','y','red','green','guard','clear'])delete match.dataset[k];
+    for(const k of ['step','owner','user','x','y','red','green','guard','clear','bounces','pivot'])delete match.dataset[k];
     $('banner').hidden=true;
   }
   function start(n,fresh=false){
@@ -57,6 +57,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     data('step',s.phase);data('red',+s.red);data('owner',s.owner);data('user',s.user);
     data('x',s.p[s.user].x.toFixed(4));data('y',s.p[s.user].y.toFixed(4));
     data('guard',+s.guard);data('clear',+s.clearing);
+    data('bounces',s.bounces);data('pivot',+s.pickedUp);
     data('green',+(s.phase==='aim'&&Math.abs(s.value-.5)<=s.band));
     text($('us'),s.us);text($('them'),s.them);
     const banner=$('banner');
@@ -68,7 +69,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     pad.show(s);view.draw(s);
     if(lastTip!==s.message&&s.phase!=='aim'&&s.phase!=='shot'){
       lastTip=s.message;
-      if(performance.now()-lastTalk>4800||s.phase==='basket'){
+      if(performance.now()-lastTalk>4800||s.phase==='basket'||s.mode==='Red ball!'||s.mode==='Blue interception!'){
         lastTalk=performance.now();speak(s.message);
       }
     }
@@ -85,14 +86,14 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     let dt=Math.min(.092,Math.max(0,(now-last)/1000));last=now;
     if(active()){
       if(now<slowUntil&&s.phase==='play')dt*=.42;
-      const vector=stick(),phase=s.phase;
+      const vector=stick(),phase=s.phase,bounces=s.bounces,pivot=s.pickedUp;
       // Integrate in small steps so contacts are consistent on slower tablets.
       while(dt>.00001){
         const step=Math.min(dt,1/90);game.step(step,vector);dt-=step;
       }
       draw();
       if(s.phase==='end'){finish();return}
-      if(phase!==s.phase||performance.now()-checkpoint>1650)save();
+      if(phase!==s.phase||bounces!==s.bounces||pivot!==s.pickedUp||performance.now()-checkpoint>1650)save();
     }
     raf=requestAnimationFrame(tick);
   }
@@ -119,7 +120,8 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
   canvas.addEventListener('pointerdown',e=>{
     if(!active()||e.button!==0)return;
     e.preventDefault();
-    const i=view.hitKid(e.clientX,e.clientY);
+    const opponent=!s.red?view.hitOpponent(e.clientX,e.clientY):-1;
+    const i=opponent>=0?opponent:view.hitKid(e.clientX,e.clientY);
     if(i>=0)pass(i);
   });
   function read(){
@@ -166,10 +168,10 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
   function help(){
     const back=()=>{hideDialog();pause()};
     dialog('Play live',
-      para('<b>Move</b> with the stick. The ball bounces as you run. Follow the gold ring.')+
-      para('<b>Pass</b> to a teammate, or tap their shirt. Hold Shoot and release in green.')+
-      para('<b>Switch</b> defenders or tap a blue shirt. Stay in front and hold Guard. Run inside for the rebound.')+
-      '<p class="fine">Hint slows play. Try the Playbook to practise. Keyboard players can use arrows, X to pass and Space to shoot.</p>'+
+      para('<b>Two-dribble challenge</b> · Move for one or two bounces. Stop and pivot on one foot. You can pass right away too!')+
+      para('<b>Pass</b> or tap a blue shirt. Red can catch it! Hold Shoot and release in green.')+
+      para('<b>Switch</b> defenders. Hold Guard in a passing lane to steal. Run after a loose ball!')+
+      '<p class="fine">Hint slows play. On a keyboard use arrows, X to pass and Space to shoot.</p>'+
       row(btn('liveVoice','Voice '+(ui.voice()?'on':'off'))+btn('liveBack','Got it!','primary')),back);
     button('liveBack',back);button('liveVoice',()=>{ui.toggleVoice();help()});
   }

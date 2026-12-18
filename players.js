@@ -344,12 +344,15 @@
 
     let ballX=51, ballY=114, turnShoulder=0;
     let far=[38,119,34,133,false,.3], near=[-42,117,-28,130,false,-.3];
+    // Press down early, then bring the hand back to meet the rising ball.
+    // Free play provides one bounce per cycle. Drills leave progress at zero.
+    const pushDown=(drive||dribble)&&!reduced?ease(0,.21,p)-ease(.23,.79,p):0;
     if (running) {
       const pump=(cycle+1)/2;
       near=[-49+38*pump,109+20*pump,-52+64*pump,138-31*pump,false,.9];
       if (drive) {
-        ballX=63+4*pump;ballY=122+4*wave;
-        far=[42,108,ballX-3,ballY-16,true,1.88];
+        ballX=63+4*pump;ballY=122+4*wave+11*pushDown;
+        far=[42,108+6*pushDown,ballX-3,ballY-16,true,1.88+.27*pushDown];
       } else if (call) {
         const hail=reduced?0:Math.sin(2*phase);
         far=[49,73+cycle*3,61+hail*10,32+cycle*3,true,.19+.4*hail];
@@ -379,8 +382,8 @@
       far=[43+11*high,125-60*high,ballX+1+13*high,ballY+10,true,-.4*high];
       near=[-21+53*high,135-49*high,ballX-17+5*high,ballY+8+6*high,true,.97-.48*high];
     } else if (dribble) {
-      ballX=60; ballY=124+wave*3;
-      far=[42,105,ballX-2,ballY-16,true,1.88];
+      ballX=60; ballY=124+wave*3+12*pushDown;
+      far=[42,105+6*pushDown,ballX-2,ballY-16,true,1.88+.27*pushDown];
       near=[-45,116,-31,130,false,-.35];
     } else if (defend || ready || cheer) {
       if (defend) {

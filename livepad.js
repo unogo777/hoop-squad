@@ -17,7 +17,18 @@ window.createLivePad = function(match, actions) {
       <button id="liveRead" aria-label="Read the coach's tip aloud">
         <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
       </button>
-      <div id="liveTip"><strong id="liveMode"></strong><div id="liveMessage" aria-live="polite"></div></div>
+      <div id="liveTip">
+        <div id="liveHeading">
+          <strong id="liveMode"></strong>
+          <div id="liveDribbles" role="img" hidden>
+            <span id="liveDribbleLabel"></span>
+            <span id="liveDribbleCount"></span>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-ball"/></svg>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-ball"/></svg>
+          </div>
+        </div>
+        <div id="liveMessage" aria-live="polite"></div>
+      </div>
       <div id="liveMeter" hidden>
         <strong id="liveTiming"></strong>
         <div id="liveTrack"><span id="liveGreen"></span><span id="liveNeedle"></span></div>
@@ -53,6 +64,8 @@ window.createLivePad = function(match, actions) {
   const el = id => pad.querySelector('#' + id);
   const stick = el('liveStick'), thumb = el('liveThumb');
   const coach = el('liveCoach'), mode = el('liveMode'), message = el('liveMessage');
+  const dribbles = el('liveDribbles'), dribbleCount = el('liveDribbleCount'), dribbleLabel = el('liveDribbleLabel');
+  const balls = dribbles.querySelectorAll('svg');
   const meter = el('liveMeter'), timing = el('liveTiming'), green = el('liveGreen'), needle = el('liveNeedle');
   const pass = el('livePass'), action = el('liveAction');
   const passLabel = pass.querySelector('span'), actionLabel = action.querySelector('span');
@@ -113,13 +126,29 @@ window.createLivePad = function(match, actions) {
   pad.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('blur', e => releases.forEach(release => release(e)));
 
-  let lastGuard, lastAim, lastBand;
+  let lastGuard, lastAim, lastBand, lastBounces, lastPickup, lastRed;
   function text(node, value) {
     if (node.textContent !== value) node.textContent = value;
+  }
+  function showDribbles(s,playing) {
+    if (dribbles.hidden === playing) dribbles.hidden = !playing;
+    if (!playing) return;
+    const count = s.bounces || 0, pivot = !!s.pickedUp;
+    if (lastBounces === count && lastPickup === pivot && lastRed === s.red) return;
+    lastBounces = count;
+    lastPickup = pivot;
+    lastRed = s.red;
+    text(dribbleLabel,pivot ? (s.red ? 'Red pivots' : 'Pivot') : 'Dribbles');
+    text(dribbleCount,count + ' / 2');
+    balls.forEach((ball,i) => ball.classList.toggle('used',i < count));
+    dribbles.classList.toggle('pickedUp',pivot);
+    dribbles.setAttribute('aria-label',(s.red ? 'Red' : 'Blue') + ' used ' + count +
+      ' of 2 dribbles.' + (pivot ? ' Pivot, pass or shoot.' : ''));
   }
   function show(s) {
     const aiming = s.phase === 'aim', defence = !!s.red;
     const playing = s.phase === 'ready' || s.phase === 'play';
+    showDribbles(s,playing);
     const active = playing || aiming || (defence && (s.phase === 'pass' || s.phase === 'shot'));
     if (canAct !== active || canPass !== playing) {
       canAct = active;

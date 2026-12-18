@@ -35,15 +35,54 @@ window.createPossession = function(n,saved,play,random){
     if(!s.learned.includes(id)){s.learned.push(id);play('star')}
     tell('★ '+title,msg,2.4);
   }
+  // A catch starts a new two-dribble challenge. Standing still never
+  // consumes a bounce. The ball comes back to the hand before a pivot.
   function receive(){
     s.catchDistance=dist(p[s.owner],hoop());s.receiveTime=s.t;
+    s.dribbling=false;s.bounces=0;s.bouncePhase=0;s.pickedUp=false;
+    s.facing=dir();s.crossed=false;s.pickTime=0;s.driveSide=0;
+    s.scan=s.red?.38+random()*.28:0;
+    s.nextAI=s.red?1.31+random()*.72:0;
+    s.loose=null;s.hintKid=-1;s.guide=null;s.guideTime=0;
+    v[s.owner]=pt();
+  }
+  function plant(){
+    s.dribbling=false;s.bouncePhase=0;s.pickedUp=true;s.pickTime=s.t;
+    v[s.owner]=pt();clearHelp();
+    if(!s.red){
+      tell(s.clearing?'Clear the ball':'Find a pass',s.clearing?'Feet still! Pass outside the arc.':
+        'Keep one foot still. Turn to pass or shoot.',2);
+    }else tell('Deny the pass','Red has stopped. Get in the passing lane!',1.45);
+  }
+  function dribble(dt,stick){
+    const force=Math.hypot(stick.x,stick.y);
+    if(s.pickedUp){
+      if(!s.red&&Math.abs(stick.x)>.21)s.facing=Math.sign(stick.x);
+      else if(s.red)s.facing=Math.sign(p[bestPass()].x-p[s.owner].x)||dir();
+      return;
+    }
+    const pushing=s.red?s.hold>=s.scan:force>.105;
+    if(!s.dribbling){
+      if(!pushing)return;
+      s.dribbling=true;
+    }
+    if(!s.red&&Math.abs(stick.x)>.21)s.facing=Math.sign(stick.x);
+    const before=s.bouncePhase;
+    s.bouncePhase+=dt/(s.red?.77:.69);
+    if(before<.5&&s.bouncePhase>=.5){
+      s.bounces++;play('bounce');
+    }
+    if(s.bouncePhase>=1){
+      s.bouncePhase-=1;
+      if(s.bounces>=2||!pushing)plant();
+    }
   }
   function clearHelp(){s.hintKid=-1;s.guide=null;s.guideTime=0}
   function assign(owner){
     s.owner=owner;
     s.mark=-1;s.cut=-1;s.cutTime=0;s.passCount=0;
-    s.helping=-1;s.hold=0;s.clock=0;s.nextAI=2.1+random()*.7;
-    s.lastSide=0;s.passPlay='';s.denied=false;receive();
+    s.helping=-1;s.hold=0;s.clock=0;s.tripStart=s.t;
+    s.lastSide=0;s.lastPasser=-1;s.passPlay='';s.denied=false;receive();
     s.strategy=s.turn%4;
     s.side=p[owner].y>.58?-1:p[owner].y<.42?1:random()<.5?-1:1;
     s.turn++;
@@ -80,14 +119,22 @@ window.createPossession = function(n,saved,play,random){
     assign(id+(redBall?n:0));
     s.banner='';s.mark=-1;s.rebounder=-1;
     setPhase(!redBall?'ready':'play');
-    if(first)tell('Move & dribble','Drag the stick. Tap a teammate or use Pass.',3.7);
+    if(first)tell('Two-dribble game','Move for one or two bounces. Pass or shoot!',3.7);
     else if(!full)tell('Make it, take it',redBall?'Red scored. Guard again! Stay in front.':'You scored! Blue keeps the ball. Try a new play.',3);
     else tell(redBall?'Get back':'Blue ball',redBall?'Protect the left hoop. Move and hold Guard.':'Head right. Look for a pass ahead.',2.8);
   }
   if(!saved)restart(false,true);
   else{
     if(!Array.isArray(s.learned))s.learned=[];
-    if(!Number.isFinite(s.catchDistance))receive();
+    if(!Number.isFinite(s.tripStart))s.tripStart=s.t-s.clock;
+    if(!Number.isFinite(s.bounces)){
+      receive();
+      // A saved pass from the previous release has no flight coordinates.
+      if(s.phase==='pass'){
+        const to=s.motion.receiver;
+        setPhase('play');pass(to);
+      }
+    }
   }
   function release(){
     s.held=s.guard=false;s.hands=0;
@@ -103,24 +150,53 @@ window.createPossession = function(n,saved,play,random){
     if(t<.1||t>.93)return 2;
     return dist(p[i],toward(a,b,t));
   }
+  // Judge a lane against where a runner and the defenders will be, not
+  // just the snapshot at release. The actual catch is resolved in flight.
+  function lead(i){
+    const a=p[i],d=dist(a,p[s.owner]);
+    const t=Math.min(.34,.12+d*.27);
+    const ahead=clip(pt(a.x+v[i].x*t,a.y+v[i].y*t));
+    if(!team().includes(i)||dist(a,ahead)<.023)return ahead;
+    // Lead a runner into open space. If a guard has already rotated in
+    // front, the receiver comes back towards the ball to meet the pass.
+    const from=p[s.owner];
+    const clearance=b=>Math.min(...defence().map(j=>lane(from,b,j)));
+    if(clearance(ahead)<.134&&clearance(a)>clearance(ahead)+.024){
+      const towardPasser=stepTo(a,from,.041);
+      return clip(pt(towardPasser.x-v[i].x*.085,towardPasser.y-v[i].y*.085));
+    }
+    return ahead;
+  }
   function route(i){
+    const from=p[s.owner],to=lead(i),len=dist(from,to);
     let under=-1,gap=2,space=2;
     for(const j of defence()){
-      const d=lane(p[s.owner],p[i],j);
-      if(d<gap){gap=d;under=j}
-      space=Math.min(space,dist(p[i],p[j]));
+      const d=lane(from,to,j);
+      const dt=.11+dist(from,p[j])*.30;
+      const other=clip(pt(p[j].x+v[j].x*dt,p[j].y+v[j].y*dt));
+      const f=clamp(((other.x-from.x)*(to.x-from.x)*scale*scale+(other.y-from.y)*(to.y-from.y))/(len*len||1));
+      const close=f>.06&&f<.96?dist(other,toward(from,to,f)):2;
+      const risk=Math.min(d,close)-(j===s.user&&s.guard?.055:0);
+      if(risk<gap){gap=risk;under=j}
+      space=Math.min(space,dist(to,other));
     }
-    return {under,gap,space};
+    return {under,gap,space,len,to};
   }
   function bestPass(){
     let best=-1,score=-Infinity;
+    const a=p[s.owner],rim=hoop();
     for(const i of team())if(i!==s.owner){
-      const {space,gap}=route(i);
-      let value=Math.min(.36,space)*1.55+Math.min(.19,gap)*1.8-
-        dist(p[i],hoop())*.47-dist(p[i],p[s.owner])*.22;
-      if(gap<.069)value-=1.6;
-      if(s.clearing)value+=(outside(p[i])?2:0)-p[i].x;
-      if(s.cut===i&&space>.119)value+=.26;
+      const {space,gap,len,to}=route(i);
+      const advance=dist(a,rim)-dist(to,rim);
+      let value=Math.min(.36,space)*1.8+Math.min(.225,gap)*1.7-
+        len*.34+advance*(full&&face(a.x)<.49?1.02:.52);
+      if(gap<.085)value-=1.5;
+      else if(gap<.125)value-=.24;
+      if(len>.9)value-=(len-.9)*.9;
+      if(s.red&&!s.clearing&&s.t-s.tripStart>6.7)value+=advance*2.25;
+      if(s.clearing)value+=(outside(to)?2.6:0)-to.x;
+      if(s.cut===i&&s.cutTime>0&&space>.136&&advance>0)value+=.34;
+      if(i===s.lastPasser&&advance<0)value-=.18;
       if(value>score){best=i;score=value}
     }
     return best;
@@ -170,14 +246,11 @@ window.createPossession = function(n,saved,play,random){
     }
   }
   function pass(to){
-    if(s.phase!=='play'||!team().includes(to)||to===s.owner)return;
-    const {under,gap}=route(to);
-    const intercept=under>=0&&gap<(s.red?(under===s.user&&s.guard?.132:.059):.047);
-    const target=intercept?under:to;
-    s.intercept=intercept;s.intended=to;
+    if(s.phase!=='play'||!all.includes(to)||to===s.owner)return;
+    s.intercept=false;s.intended=to;
     // Give credit for a real court read, only once the pass is caught.
     s.passPlay='';
-    if(!s.red&&!s.clearing&&!intercept){
+    if(!s.red&&!s.clearing&&to<n){
       const d=dist(p[s.owner],hoop()),toD=dist(p[to],hoop());
       const y=p[s.owner].y;
       if(to===s.cut&&s.cutTime>0&&toD<s.passDistance-.062)s.passPlay='give';
@@ -187,15 +260,27 @@ window.createPossession = function(n,saved,play,random){
       else if(full&&toD<.55&&d>toD&&red.filter(j=>dist(p[j],hoop())<d).length===1)s.passPlay='break';
       s.lastSide=y-.5;s.passDistance=d;
     }
-    setPhase('pass',.36+Math.min(.38,dist(p[s.owner],p[target])*.33),target);
-    clearHelp();
-    play('pass');
+    const target=lead(to),a=p[s.owner],length=dist(a,target);
+    const origin=stepTo(a,target,Math.min(.045,.21*length));
+    setPhase('pass',.276+Math.min(.605,length*.47),to);
+    Object.assign(s.motion,{origin,target,release:.19,direct:to>=n&&!s.red,
+      previous:origin,graze:-1,nearest:2});
+    s.dribbling=false;s.bouncePhase=0;v[s.owner]=pt();
+    clearHelp();play('pass');
   }
-  function catchPass(){
-    const to=s.motion.receiver,from=s.owner;
-    if(s.intercept){turnover(to,true);return}
+  function takePass(to){
+    const from=s.owner;
+    if((to>=n)!==s.red){
+      s.intercept=true;
+      const direct=to===s.intended;
+      turnover(to,true);
+      if(s.red)tell('Red ball!',direct?'Red caught your pass. Look for blue shirts.':'Red cut off that pass. Get back on defence!',2.65);
+      return;
+    }
+    if(to!==s.intended)s.passPlay='';
+    s.intercept=false;s.lastPasser=from;
     s.owner=to;s.hold=0;s.passCount++;s.helping=-1;
-    s.nextAI=1.95+random()*.93;receive();
+    receive();
     s.cut=from;s.cutTime=2.65;
     s.side=p[from].y>.5?-1:1;
     setPhase('play');play('catch');
@@ -207,15 +292,99 @@ window.createPossession = function(n,saved,play,random){
       if(s.passPlay==='swing')credit('swing','Switch sides','You moved the ball across the court. Look up!');
       if(s.passPlay==='extra')credit('extra','One more pass','That extra pass created space to shoot!');
       if(s.passPlay==='break')credit('break','Two on one','Great pass ahead! Finish the break.');
-    }else{
-      tell('Find your player','Red passed! Tap Switch to guard the ball.',1.75);
-    }
+    }else tell('Close out','Red passed! Switch or cover the cutter.',1.7);
     checkClear();
     if(s.clearing&&!s.red)tell('Clear the ball','Go left behind the arc before you shoot.');
   }
+  function tipBall(ball,by){
+    const m=s.motion,run=m.target.x-m.origin.x,rise=m.target.y-m.origin.y;
+    const d=Math.max(.01,dist(m.target,m.origin));
+    const side=by<0?1:((p[by].x-ball.x)*rise-(p[by].y-ball.y)*run>0?1:-1);
+    s.loose={...ball,z:.48,vz:.46,vx:(.31*run-.41*side*rise/scale)/d,
+      vy:(.31*rise+.41*side*run*scale)/d,by};
+    s.passPlay='';s.intercept=false;s.cut=-1;s.cutTime=0;
+    setPhase('loose');clearHelp();play('rim');
+    tell('Loose ball!','Chase it with the stick. Get there first!',1.6);
+  }
+  // The first opponent to get both hands in the path wins possession.
+  // Grazing the edge of a hand sends the ball into a live scramble.
+  function flight(){
+    const m=s.motion;
+    const q=clamp((s.age/m.duration-m.release)/(1-m.release));
+    if(!q)return;
+    const ball=toward(m.origin,m.target,q),last=m.previous;
+    m.previous=ball;
+    const dx=(ball.x-last.x)*scale,dy=ball.y-last.y;
+    const length=dx*dx+dy*dy||1;
+    let first=2,catcher=-1;
+    for(const i of defence()){
+      const a=p[i],reach=s.red&&i===s.user&&s.guard?.128:.068;
+      const t=clamp(((a.x-last.x)*scale*dx+(a.y-last.y)*dy)/length);
+      const closest=toward(last,ball,t),gap=dist(a,closest);
+      if(gap<=reach&&t<first){
+        catcher=i;first=t;
+      }else if(!m.direct&&gap>reach&&gap<reach+.027&&gap<m.nearest){
+        m.graze=i;m.nearest=gap;m.spot=closest;
+      }
+    }
+    if(catcher>=0){takePass(catcher);return}
+    // Wait until the ball is moving away, so a clean catch is never
+    // mistaken for a deflection on the frame before contact.
+    if(m.graze>=0&&(dist(ball,p[m.graze])>m.nearest+.009||q===1)){
+      tipBall(m.spot,m.graze);return;
+    }
+    if(q===1){
+      const receiver=m.receiver;
+      if(m.direct||dist(ball,p[receiver])<=.125){takePass(receiver);return}
+      const other=nearest(all.filter(i=>i!==s.owner),ball);
+      if(dist(ball,p[other])<.097)takePass(other);
+      else tipBall(ball,-1);
+    }
+  }
+  function chase(dt){
+    const a=s.loose;
+    a.x+=a.vx*dt;a.y+=a.vy*dt;
+    const drag=Math.exp(-dt*1.7);a.vx*=drag;a.vy*=drag;
+    a.vz-=6.3*dt;a.z+=a.vz*dt;
+    if(a.z<=0){
+      a.z=0;
+      if(a.vz<-.59){a.vz=-a.vz*.47;play('bounce')}
+      else a.vz=0;
+    }
+    if(a.x<0||a.x>1||a.y<0||a.y>1){
+      const last=a.by<0?s.owner:a.by;
+      const next=last>=n?blue:red;
+      const to=nearest(next,a);
+      p[to]=clip(pt(a.x,a.y));
+      if((to>=n)!==s.red){
+        s.red=to>=n;assign(to);s.clearing=!full&&!outside(p[to]);
+        if(!s.red)s.stops++;
+      }else{
+        const clear=s.clearing;
+        assign(to);s.clearing=clear&&!outside(p[to]);
+      }
+      setPhase('play');
+      tell('Out of bounds',s.red?'Red ball. Find your player.':'Blue ball. Look for a teammate.',2);
+      return;
+    }
+    if(s.age<.18)return;
+    const nearestToBall=nearest(all,a);
+    if(dist(a,p[nearestToBall])<.102||s.age>2.45){
+      const changed=(nearestToBall>=n)!==s.red;
+      if(changed){s.intercept=true;turnover(nearestToBall,true)}
+      else{
+        const clear=s.clearing,passes=s.passCount,start=s.tripStart;
+        assign(nearestToBall);s.clearing=clear&&!outside(p[nearestToBall]);s.passCount=passes;s.tripStart=start;
+        setPhase('play');play('catch');
+      }
+      tell(s.red?'Red recovered':'Blue recovered',s.red?'Stop the ball. Protect the hoop.':
+        s.clearing?'Clear the arc first.':'You won the loose ball! Look up.',1.9);
+    }
+  }
   function teammate(id=-1,stick=pt()){
+    if(id===s.user||s.red&&id>=n)return;
     wake();
-    if(s.phase!=='play'||id===s.user)return;
+    if(s.phase!=='play')return;
     if(s.red){
       if(id<0){
         // Prefer the on-ball defender. Cycle through the others when already there.
@@ -236,12 +405,18 @@ window.createPossession = function(n,saved,play,random){
           const b=p[i],dot=((b.x-a.x)*scale*stick.x+(b.y-a.y)*stick.y)/Math.max(.01,dist(a,b));
           if(dot>score){id=i;score=dot}
         }
+        // A deliberate pivot aimed straight at a red shirt is a live pass.
+        if(s.pickedUp&&score<.88)for(const i of red){
+          const b=p[i],dot=((b.x-a.x)*scale*stick.x+(b.y-a.y)*stick.y)/Math.max(.01,dist(a,b));
+          if(dot>.965&&dot>score){id=i;score=dot}
+        }
       }
     }
     pass(id);
   }
   function shoot(made){
     const {mark,level}=pressure();
+    s.dribbling=false;s.bouncePhase=0;
     s.mark=mark;s.made=made;s.contested=level>.37;s.denied=false;
     s.rebounder=-1;s.roll=random();
     clearHelp();
@@ -272,6 +447,7 @@ window.createPossession = function(n,saved,play,random){
     // misses widen the band. A tight closeout or a very long shot narrows it.
     const range=.32-.25*clamp((d-.17)/.92);
     s.band=clamp(range-.126*level+(s.passCount?.038:0)+Math.min(.07,s.misses*.024),.052,.355);
+    if(s.dribbling)plant();
     s.value=0;s.tapAim=false;
     clearHelp();setPhase('aim');
   }
@@ -325,13 +501,12 @@ window.createPossession = function(n,saved,play,random){
     if(s.denied)credit(s.passCount?'close':'wall',s.passCount?'Close out':'Stop the drive','Your hands changed that shot!');
   }
   function finishMotion(){
-    if(s.phase==='pass')catchPass();
-    else if(s.phase==='shot')onRim();
+    if(s.phase==='shot')onRim();
     else if(s.phase==='gather'){
       const to=s.rebounder;
       if((to>=n)!==s.red)turnover(to,false);
       else{
-        s.owner=to;s.hold=0;s.passCount=0;s.cut=-1;s.cutTime=0;s.nextAI=1.94;
+        s.owner=to;s.hold=0;s.passCount=0;s.cut=-1;s.cutTime=0;s.tripStart=s.t;
         if(!s.red){s.boards++;s.user=to}
         s.clock=0;receive();setPhase('play');play('catch');
         tell('Second chance',s.red?'Red got it back! Guard the basket.':'Your team caught it! Shoot or pass back out.');
@@ -348,7 +523,11 @@ window.createPossession = function(n,saved,play,random){
     if(s.red){
       const spot=guardSpot(),behind=dist(p[s.user],rim)>d+.09;
       target=spot;
-      if(s.phase==='pass'&&!s.intercept){
+      if(s.pickedUp&&s.phase==='play'){
+        const i=bestPass();
+        target=toward(a,p[i],.59);mode='Deny the pass';
+        message='Red stopped dribbling. Can you step into the lane?';
+      }else if(s.phase==='pass'&&!s.intercept){
         target=guardSpot(s.motion.receiver);mode='Close out';message='Follow the pass and get to the new shooter.';
       }else if(dist(a,p[s.user])<.238&&!behind){
         mode='Hands up';message='Hold Guard. Stay in front without reaching.';
@@ -362,7 +541,16 @@ window.createPossession = function(n,saved,play,random){
     }else{
       const laneMate=bestPass(),gap=route(laneMate),{level}=pressure();
       const name=s.names[laneMate];
-      if(s.clearing){
+      if(s.pickedUp){
+        const open=!s.clearing&&d<.433&&level<.38;
+        mode='Find a pass';
+        if(open)mode='Open shot';
+        message=open?'You have room to shoot! Keep one foot still.':
+          s.clearing?'Pass to a player outside the arc.':
+          gap.gap<.09?'Keep one foot still. Wait for a clear pass.':
+          show?'Turn and pass to '+name+'. Keep one foot still.':'Turn on one foot. Look for a passing lane.';
+        if(!open&&gap.gap>.075)kid=laneMate;
+      }else if(s.clearing){
         mode='Clear the ball';message='Dribble left past the arc or pass outside it.';
         target=pt(.32,.5);if(outside(p[laneMate]))kid=laneMate;
       }else if(full&&a.x<.48){
@@ -390,22 +578,66 @@ window.createPossession = function(n,saved,play,random){
     if(!['play','ready','pass'].includes(s.phase))return;
     advice(true);
   }
+  // Red reads the defence after each bounce. When help comes across,
+  // reward the open runner. A clean lane can turn into a quick finish.
   function attackAI(){
+    const a=p[s.owner],rim=hoop(),d=dist(a,rim),{level}=pressure();
+    const to=bestPass(),r=route(to);
+    const laneOpen=r.gap>.102,inside=dist(r.to,rim);
+    const ahead=inside<d-.11,free=laneOpen&&r.space>.177;
+    const gathered=s.pickedUp&&s.t-s.pickTime>.33;
     if(s.clearing){
-      const out=bestPass();
-      if(s.hold>.85&&outside(p[out])&&route(out).gap>.055)pass(out);
+      if(s.hold>.69&&outside(r.to)&&(laneOpen||gathered))pass(to);
+      else if(gathered&&s.t-s.pickTime>1.14)pass(to);
       return;
     }
-    if(s.hold<s.nextAI||full&&p[s.owner].x>.604)return;
-    const a=p[s.owner],rim=hoop(),d=dist(a,rim),{level}=pressure();
-    const to=bestPass(),gap=route(to);
-    const forced=s.clock>10||s.passCount>=2;
-    if(!forced&&((s.strategy===1||s.strategy===3)&&!s.passCount||
-        level>.43&&gap.space>.12||d>.53&&dist(p[to],rim)<d-.15)){
+    if(s.hold<.79)return;
+    const long=s.t-s.tripStart>10.5||s.passCount>=4;
+    const ready=s.hold>s.nextAI||gathered||s.bounces>0&&s.bouncePhase>.8;
+    const quickLook=d<.29&&level<.43;
+    const cut=to===s.cut&&r.space>.14&&ahead&&laneOpen;
+    if(quickLook&&s.hold>1.06){shoot(false);return}
+    if(!long&&(cut||free&&(ahead||level>.58))&&s.hold>.94){pass(to);return}
+    if(!ready)return;
+    if(long&&d<.87){shoot(false);return}
+    if(full&&face(a.x)<.49||d>.77){
+      if((ahead&&laneOpen)||gathered||s.hold>2.6)pass(to);
+      return;
+    }
+    if(!long&&laneOpen&&(level>.65||d>.50&&ahead||s.strategy===1&&!s.passCount)){
       pass(to);return;
     }
-    if(d<.55||forced||s.hold>4.25){shoot(false);return}
-    s.nextAI=s.hold+.36;
+    if(d<.43&&level<.53||long&&d<.68||gathered||s.hold>2.54){
+      if(!long&&free&&d>.34&&level>.46)pass(to);
+      else shoot(false);
+    }
+  }
+  // When the dribbler has picked up, one teammate shows for a short
+  // return pass. The others keep width or cut behind an overplaying guard.
+  function support(i,base){
+    const a=p[s.owner],slot=s.lanes.indexOf(i),guard=s.matchups[i];
+    const side=slot===1||slot===3?-1:slot===2||slot===4?1:a.y>.5?-1:1;
+    const risky=lane(a,base,guard)<.117;
+    const gettingDenied=lane(a,p[i],guard)<.108;
+    if(!s.pickedUp&&!risky&&!gettingDenied)return base;
+    const sideX=face(a.x);
+    const choices=[base,
+      clip(pt(face(sideX-.132/scale),a.y+side*.34)),
+      clip(pt(face(sideX+.188/scale),a.y+side*.31)),
+      clip(pt(face(sideX+.27/scale),.50+side*.16))];
+    if(!s.pickedUp&&gettingDenied)choices.push(pt(face(full?.838:.76),.5+side*.12));
+    let max=-Infinity,chosen=base;
+    for(const q of choices){
+      let room=1,gap=1,friend=1;
+      for(const j of defence()){
+        room=Math.min(room,dist(p[j],q));gap=Math.min(gap,lane(a,q,j));
+      }
+      for(const j of team())if(j!==i)friend=Math.min(friend,dist(p[j],q));
+      const score=Math.min(.26,room)+Math.min(.225,gap)*1.54+
+        Math.min(.32,friend)*1.42-dist(q,p[i])*.56-(dist(q,a)<.205?.64:0)+(q===base?.08:0);
+      if(score>max){chosen=q;max=score}
+    }
+    return chosen;
   }
   // The two wings widen when a player drives, then take turns cutting.
   // In 5v5 the two extra players fill a corner and a trail position.
@@ -414,11 +646,11 @@ window.createPossession = function(n,saved,play,random){
     const slot=s.lanes.indexOf(i);
     const side=slot===1||slot===3?-1:slot===0?(a.y<.5?1:-1):1;
     if(s.clearing){
-      return pt(slot%2?.26:.44,.5+.31*side);
+      return pt(slot%2?.22:.334,.5+.29*side);
     }
     if(full&&depth<.51){
       const ahead=slot>=3?.412:.213;
-      return pt(face(Math.min(.837,depth+ahead)),.5+side*(slot>=3?.206:.312));
+      return support(i,pt(face(Math.min(.837,depth+ahead)),.5+side*(slot>=3?.206:.312)));
     }
     // A give-and-go and an off-ball cut are different runs. Only one
     // player cuts at a time to leave the middle open for the dribbler.
@@ -428,23 +660,30 @@ window.createPossession = function(n,saved,play,random){
     const wing=(Math.floor((s.clock+.95)/7)+s.round)%2+1;
     if(!s.passCount&&slot===wing&&rhythm>3.6&&rhythm<5.94&&depth<(full?.8:.65))
       return pt(face(full?.828:.764),.5+side*.085);
-    if(slot===0)return pt(face(full?.549:.221),.5+side*.105);
+    if(slot===0)return support(i,pt(face(full?.549:.221),.5+side*.105));
     const x=full?(slot>=3?.858:.622):.531;
     const y=.50+side*(full?(slot>=3?.264:.339):.33);
     if(Math.abs(a.y-y)<.18&&Math.abs(depth-x)<.156){
       return pt(face(slot>=3?.688:full?.531:.254),.49-side*.03);
     }
-    return pt(face(x+Math.sin(s.clock*1.32+i)*.047),y+Math.cos(s.clock*1.6+i)*.021);
+    return support(i,pt(face(x+Math.sin(s.clock*1.32+i)*.047),y+Math.cos(s.clock*1.6+i)*.021));
   }
   function handler(){
     const a=p[s.owner],rim=hoop(),side=s.side;
-    if(s.clearing)return pt(.245,.5+side*.17);
-    if(full&&face(a.x)<.465)return pt(face(.592),.5+side*.195);
-    const wiggle=s.strategy===0&&s.hold<1.6?-side:side;
-    const trap=pressure().level>.54;
-    if(trap&&s.hold<2.9)return clip(pt(a.x+dir()*.056/scale,.5+wiggle*.29));
-    const lane=s.strategy===2?.055:.143;
-    return pt(rim.x-dir()*.113/scale,.5+lane*wiggle);
+    if(s.clearing)return pt(.235,.5+side*.22);
+    if(full&&face(a.x)<.465)return pt(face(.61),.5+side*.18);
+    // Probe the less crowded side, then cross over if the defender slides.
+    if(!s.driveSide||s.bounces===1&&!s.crossed){
+      const room=k=>{
+        const q=clip(pt(a.x+dir()*.218/scale,a.y+.155*k));
+        return Math.min(...defence().map(i=>dist(p[i],q)))-.24*dist(q,rim);
+      };
+      const high=room(-1),low=room(1);
+      if(!s.driveSide||Math.abs(high-low)>.094)s.driveSide=Math.abs(high-low)<.03?side:high>low?-1:1;
+      if(s.bounces===1)s.crossed=true;
+    }
+    if(pressure().level>.49)return clip(pt(a.x+dir()*.11/scale,a.y+s.driveSide*.232));
+    return pt(rim.x-dir()*.085/scale,.5+s.driveSide*.071);
   }
   function defenceTarget(i){
     const a=p[s.owner],rim=hoop();
@@ -461,6 +700,11 @@ window.createPossession = function(n,saved,play,random){
     }
     if(i===s.helping)return stepTo(a,rim,.132);
     const other=p[player];
+    if(s.pickedUp&&s.phase==='play'&&s.t-s.pickTime>.35&&dist(a,other)>.27){
+      // Deny a nearby passing lane but leave the far side open for a reversal.
+      const distance=dist(a,other);
+      if(distance<.51&&i===s.matchups[bestPass()])return stepTo(other,a,.096);
+    }
     const result=stepTo(other,rim,.153);
     return toward(result,a,.09);
   }
@@ -478,12 +722,21 @@ window.createPossession = function(n,saved,play,random){
     const a=p[s.owner],speed=full?.405:.366;
     const active=s.phase==='play',passing=s.phase==='pass',shot=s.phase==='shot';
     helpDefence();
+    const fixed=(s.phase==='play'&&(!s.dribbling||s.pickedUp))||passing||shot;
+    const chaseBall=s.phase==='loose';
+    const runners=chaseBall?[nearest(blue,s.loose),nearest(red,s.loose)]:[];
     for(const i of all){
       const own=s.owner===i,off=(i>=n)===s.red;
       let goal=null,pace=0,dx=0,dy=0;
-      if(s.phase==='gather'){
+      if(own&&fixed){
+        v[i].x=0;v[i].y=0;
+        continue;
+      }
+      if(chaseBall&&(i!==s.user||Math.hypot(stick.x,stick.y)<.1)){
+        if(runners.includes(i)){goal=s.loose;pace=.39}
+      }else if(s.phase==='gather'){
         if(i===s.rebounder){goal=s.drop;pace=.41}
-      }else if(shot&&own||passing&&own||s.phase==='basket'){
+      }else if(s.phase==='basket'){
         // Plant both feet during the release.
       }else if(i===s.user){
         const force=Math.min(1,Math.hypot(stick.x,stick.y));
@@ -494,20 +747,28 @@ window.createPossession = function(n,saved,play,random){
           goal=guardSpot();pace=speed*.65;
         }
       }else if(passing&&s.motion.receiver===i){
-        if(s.intercept){goal=stepTo(p[i],a,.028);pace=.095}
+        goal=s.motion.target;pace=.317;
       }else if(shot){
         const rim=hoop(),side=(i%2?.17:-.17);
         goal=pt(rim.x-dir()*(.07+(i%3)*.06)/scale,.5+side);
         pace=off?.179:.236;
       }else if(off){
         goal=own?handler():offBall(i);
-        pace=own?(s.clearing?.253:full&&face(a.x)<.51?.245:.16):
+        pace=own?(s.clearing?.321:full&&face(a.x)<.51?.306:.25):
           s.cut===i?.329:full&&face(a.x)<.51?.334:.236;
       }else{
         goal=defenceTarget(i);
         const fast=full&&face(a.x)<.51;
         pace=fast?.311:s.red?.215:.209;
         if(i===s.helping)pace=.271;
+        if(passing){
+          const m=s.motion;
+          const q=clamp((s.age/m.duration-m.release)/(1-m.release));
+          const block=toward(m.origin,m.target,.73);
+          if(q<.69&&s.age>.13&&dist(block,p[i])<.174){
+            goal=block;pace=.27;
+          }
+        }
       }
       if(goal){
         const d=dist(p[i],goal),f=Math.min(4.4,pace/(d||.001));
@@ -530,6 +791,8 @@ window.createPossession = function(n,saved,play,random){
       else if(same&&j===s.user||j===s.owner&&shot)share=.92;
       else if(!same&&s.owner===i)share=.82;
       else if(!same&&s.owner===j)share=.18;
+      if(fixed&&s.owner===i)share=0;
+      if(fixed&&s.owner===j)share=1;
       const x=d?dx*push/scale:.02,y=dy*push/.83;
       u.x-=x*share;u.y-=y*share;b.x+=x*(1-share);b.y+=y*(1-share);
       clip(u);clip(b);
@@ -550,14 +813,16 @@ window.createPossession = function(n,saved,play,random){
     s.guard=s.held||s.hands>0;
     s.notice-=dt;
     s.cutTime-=dt;if(s.cutTime<=0)s.cut=-1;
+    if(s.phase==='play')dribble(dt,stick);
     move(dt,stick);
     if(s.phase==='play'){
       s.clock+=dt;s.hold+=dt;
       checkClear();
       if(s.red)attackAI();
       if(s.phase==='play'&&s.notice<=0)advice(false);
-      if(Math.floor((s.t-dt)*1.68)<Math.floor(s.t*1.68))play('bounce');
-    }else if(s.motion){
+    }else if(s.phase==='pass')flight();
+    else if(s.phase==='loose')chase(dt);
+    else if(s.motion){
       if(s.phase==='shot'&&s.red&&s.age<s.motion.duration*.34&&s.guard&&dist(p[s.user],p[s.owner])<.235&&
         dist(p[s.user],hoop())<=dist(p[s.owner],hoop())+.04){
         s.mark=s.user;s.contested=true;s.made=false;s.denied=true;
