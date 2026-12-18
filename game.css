@@ -161,17 +161,6 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
 .pickClock{display:flex;gap:.45rem;width:min(100%,27rem);justify-content:center}
 .pickClock button{flex:1;font:1rem Lilita,sans-serif;min-height:44px;padding:.47em .35em;background:#10134588;color:#dee5ff;border-radius:2rem;border:2px solid #7685cb}
 .pickClock [aria-pressed=true]{color:#0f1440;border-color:#8effdf;background:#65edd1;box-shadow:inset 0 .12em #b7fff0,inset 0 -.14em #2cbba6}
-#courtArrows{display:none;position:absolute;inset:0 0 var(--deck);pointer-events:none}
-.duel.live.stepping #courtArrows:not([hidden]){display:block}
-#courtArrows button{width:var(--tap);height:var(--tap);position:absolute;transform:translate(-50%,-50%);pointer-events:auto;filter:drop-shadow(0 2px 0 #10113a77);color:#36eafa}
-#courtArrows button svg{width:100%;height:100%;overflow:visible;pointer-events:none}
-#courtArrows path{stroke:#151745;stroke-linejoin:round;stroke-width:3.6;fill:currentColor}
-#courtArrows .arrowEdge{stroke:white;stroke-width:6.4}
-#courtArrows .shine{stroke:none;fill:#ffffffbd}
-#courtArrows button.warning{color:#ffae27}
-#courtArrows button.suggested{color:#6bff88;filter:drop-shadow(0 0 7px #3aff98) drop-shadow(0 2px 1px #121947)}
-#courtArrows button.suggested .arrowEdge{stroke:#fff354;stroke-width:8}
-#courtArrows button:active{transform:translate(-50%,-50%) scale(.89);color:#ffea39}
 @media(max-width:550px){.pickClock button{font-size:.92rem}}
 @media(max-height:680px){
  #card:has(.roster){gap:.55rem;padding-block:1rem}

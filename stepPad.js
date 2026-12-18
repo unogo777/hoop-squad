@@ -108,7 +108,7 @@ window.createStepPad = function(match, actions) {
   function update(button, name, enabled, hint) {
     if (button.disabled !== !enabled) button.disabled = !enabled;
     button.classList.toggle('suggested', !!(enabled && hint));
-    const description = name + (enabled && hint ? ', coach’s pick' : '');
+    const description = (name==='Call'?'Call for the ball':name) + (enabled && hint ? ', coach’s pick' : '');
     if (button.getAttribute('aria-label') !== description) button.setAttribute('aria-label', description);
   }
   function command(button, name, enabled, hint) {
@@ -136,8 +136,11 @@ window.createStepPad = function(match, actions) {
       update(centre, choices.centre, enabled, choices.centreHint);
     }
     text(role, move || 'Coach');
-    for (const {button,dx,dy,name} of arrows)
-      update(button, (move || 'Move')+' '+name, enabled && move, hint && hint[0] === dx && hint[1] === dy);
+    for (const {button,dx,dy,name} of arrows) {
+      const warning = !!choices.backcourt?.(dx,dy);
+      button.classList.toggle('warning',warning);
+      update(button, (move || 'Move')+' '+name+(warning?', backcourt':''), enabled && move, hint && hint[0] === dx && hint[1] === dy);
+    }
     text(mode, s.mode || 'Coach');
     text(message, s.message || '');
     const seconds = s.shotClock;

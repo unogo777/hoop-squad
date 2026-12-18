@@ -6,6 +6,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
   'use strict';
   play=play||(()=>{});random=random||Math.random;
   const full=n===5,L=full?28:11,W=15,limit=full?24:12;
+  const dribbleStep=full?3.35:2.25;
   const all=Array.from({length:2*n},(_,i)=>i),white=all.slice(0,n),red=all.slice(n);
   const pt=(x,y)=>({x,y}),copy=q=>pt(q.x,q.y),zero=()=>pt(0,0);
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -85,9 +86,10 @@ window.createStepGame=function(n,id,saved,play,random,short){
     us:0,them:0,period:1,time:short?(full?60:120):600,shotClock:limit,back:0,front:false,clearing:false,
     ap:null,otFirst:null,teamFouls:[0,0],fouls:all.map(()=>0),bench:[0,0],
     personal:{points:0,assists:0,opens:0,stops:0},violations:0,
-    message:'',mode:'',phase:'',banner:'',guide:null,hintKid:-1,mark:-1,learned:[],motion:null
+    message:'',mode:'',phase:'',banner:'',hintKid:-1,mark:-1,learned:[],motion:null
   };
   const p=s.p;
+  s.screener??=-1;s.outlet??=-1;
   const attack=()=>s.red?red:white,defend=()=>s.red?white:red;
   const own=()=>s.owner===s.user,help=()=>!s.red&&!own();
   const side=()=>s.red?'Red':'White',other=()=>s.red?'White':'Red';
@@ -107,13 +109,14 @@ window.createStepGame=function(n,id,saved,play,random,short){
   const clockLabel=()=>s.time===null?'First +2':s.time<10?s.time.toFixed(1):
     Math.floor(Math.ceil(s.time)/60)+':'+String(Math.ceil(s.time)%60).padStart(2,'0');
   function say(mode,message){s.mode=mode;s.message=message}
-  function clearHint(){s.guide=null;s.hintKid=-1;s.suggestion=null}
+  function clearHint(){s.hintKid=-1;s.suggestion=null}
   function rest(phase,mode,message){
     s.phase=phase;s.motion=null;s.age=0;s.banner='';s.v=all.map(zero);
-    s.guard=false;s.callTime=0;s.mark=-1;s.contested=false;
+    s.guard=false;s.callTime=0;s.ask=0;s.mark=-1;s.contested=false;
     clearHint();
     if(mode)say(mode,message);
-    s.passReady=phase==='play'&&help()&&openTo(s.user);
+    if(phase!=='play'||!own())clearSupport();
+    s.passReady=phase==='play'&&help()&&!!callLane();
     s.passTarget=own()&&(phase==='play'||phase==='inbound')?clearPass():-1;
   }
   function team(isRed){
@@ -130,6 +133,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
     s.slots=[s.owner,...attack().filter(i=>i!==s.owner).sort((a,b)=>p[a].y-p[b].y)];
   }
   function receive(i){
+    clearSupport();
     s.owner=i;s.bounces=0;s.pickedUp=s.dribbling=false;s.bouncePhase=0;
     s.hold=0;s.heldClose=0;s.ask=0;s.facing=s.right?1:-1;
     s.startSpot=copy(p[s.user]);s.passReady=false;s.backing=0;
@@ -159,6 +163,9 @@ window.createStepGame=function(n,id,saved,play,random,short){
       rest('coin','Coin toss','Pick heads or tails. The winner chooses who starts.');
     }
   }
+  function checkTip(){
+    return 'Tap Check. '+s.names[s.checker]+(s.red?' gives Red the ball.':' passes the ball to you.');
+  }
   function check(isRed,first,seconds=12,reason='Check-ball',message){
     team(isRed);
     const i=first??(isRed?n:id);
@@ -166,12 +173,11 @@ window.createStepGame=function(n,id,saved,play,random,short){
     place(attack(),i,[[.167,.50],[.39,.122],[.39,.878]]);
     place(defend(),s.checker,[[.269,.50],[.615,.209],[.615,.791]]);
     possession(i,seconds);s.clearing=false;
-    rest('checkReady',reason,message||'The defender gives '+side()+' the ball beyond the arc.');
+    rest('checkReady',reason,message||checkTip());
   }
   function toss(redFirst){
     s.otFirst=!redFirst;
-    check(redFirst,undefined,12,s.toss+' · '+sideFor(redFirst)+' first',
-      (s.wonToss?'You chose. ':'Red won the toss. ')+sideFor(!redFirst)+' starts if we tie. Tap Check.');
+    check(redFirst,undefined,12,s.toss+' · '+sideFor(redFirst)+' first');
   }
   function sideFor(r){return r?'Red':'White'}
   // Throw-ins are on the boundary nearest the stoppage. Never directly
@@ -230,7 +236,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
         'Red throws in from behind the line. Get back!':'Pass from behind your basket. Tap a white shirt.');
     }else{
       // Half-court house rule. The scoring side takes a new check at the top.
-      check(s.red,undefined,12,'Make it, take it',side()+' scored! Tap Check to restart outside the arc.');
+      check(s.red,undefined,12,'Make it, take it',side()+' scored! Tap Check '+(s.red?'to give Red':'to get')+' the ball outside the arc.');
     }
   }
   function finish(){
@@ -265,6 +271,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
   }
   function startMotion(kind,duration,to,extra={}){
     clearHint();s.age=0;s.phase=kind;
+    if(kind!=='play'&&kind!=='pass')clearSupport();
     if(to&&kind!=='pass')separatePaths(to);
     const from=p.map(copy);
     s.motion={kind,duration,from,to:to||from,receiver:-1,...extra};
@@ -295,7 +302,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
       const gain=dist(orig,hoop)-dist(q,hoop);
       return 1.25*Math.min(3.2,r.room)+1.26*Math.min(2.6,r.gap)+gain*.42-r.length*.22+
         (s.clearing&&beyond(q)?14:0)+(s.front&&!front(q)?-80:0)-
-        (r.gap<1?12:0)-(r.length>14?5:0)+(i===s.user&&openTo(i,points)?(s.ask?6:1.9):0);
+        (r.gap<1?12:0)-(r.length>14?5:0)+(i===s.user&&openTo(i,points)?1.9:0);
     };
     return minimum(targets,i=>-weight(i));
   }
@@ -321,7 +328,6 @@ window.createStepGame=function(n,id,saved,play,random,short){
       if(ahead.length)return {pass:minimum(ahead,i=>-lane(i,points).gap)};
       return {go:spot(.59,a.y)};
     }
-    if(help()&&s.ask&&openTo(id,points)&&dist(points[id],rim())-distance<4&&s.passCount<5)return {pass:id};
     if(safe&&(gain>2.2||s.passCount<3&&gain>-.6&&(level>.57||to===id&&s.hold>=1||s.hold>=2)))return {pass:to};
     if(distance<5.6&&(level<.36||s.hold>=2))return {shot:true};
     if(s.hold>=2&&distance>6)return {go:rim()};
@@ -349,6 +355,46 @@ window.createStepGame=function(n,id,saved,play,random,short){
     }
     return best;
   }
+  // Calling is a request addressed to the handler. Predict the complete
+  // throw, including the defence's first step, before promising a catch.
+  function callLane(){
+    if(!help()||s.front&&!front(p[id])||s.clearing&&!beyond(p[id]))return;
+    const next=p.map(copy);
+    respond(next,.24);
+    separatePaths(next);
+    const flight=tracePass(id,next,false);
+    if(flight.receiver!==id||dist(p[s.owner],next[id])>18||
+      dist(next[id],next[nearest(red,next[id],next)])<1.13||
+      s.shotClock<=flight.seconds+.16||s.time!==null&&s.time<=flight.seconds+.16||
+      full&&!s.front&&s.back+flight.seconds>=8)return;
+    return next;
+  }
+  function answerCall(){
+    const next=callLane();
+    if(!next)return false;
+    s.callTime=1;
+    say('Here it comes!',s.names[s.owner]+' heard you. Get ready to catch!');
+    passing(id,next,false,true);
+    return true;
+  }
+  function passingAngle(){
+    const a=p[s.owner],me=p[id],options=[a];
+    // Move across the passing lane to change the angle. Seek a legal
+    // clearing or frontcourt spot first when a clock or line demands it.
+    for(let k=0;k<12;k++){
+      const q=direction(a,Math.cos(k*Math.PI/6),Math.sin(k*Math.PI/6),full?2.8:2.05);
+      if(!out(q)&&(!s.front||front(q))&&!firstBody(s.owner,q))options.push(q);
+    }
+    return minimum(options,q=>{
+      const positions=p.slice();positions[s.owner]=q;
+      const {gap,length}=lane(id,positions);
+      const space=dist(q,p[nearest(red,q)]);
+      const cross=full&&!s.front&&s.back>=6.5&&front(q)&&(.5-a.x)/(q.x-a.x)<=8-s.back;
+      return (cross?-24:0)+Math.abs(length-4.8)*.24-2.4*Math.min(2,gap)-Math.min(2,space)+
+        (s.clearing?dist(q,pt(.15,.5))*.8:full&&!s.front?depth(q)*.57:0)+
+        (q===a?1:0);
+    });
+  }
   function cutSpot(){
     const me=p[id],options=[];
     for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)if(x||y){
@@ -358,7 +404,9 @@ window.createStepGame=function(n,id,saved,play,random,short){
     return minimum(options,q=>{
       const next=p.slice();next[id]=q;
       const r=lane(id,next),space=Math.min(...white.filter(i=>i!==id).map(i=>dist(q,p[i])));
-      return dist(q,rim())*.48-Math.min(3.5,r.gap)-Math.min(3.8,r.room)-Math.min(space,3)+(firstBody(id,q)?12:0)+
+      // While clearing, steer towards the outside even if it takes several cuts.
+      const progress=s.clearing?dist(q,pt(.12,me.y))*1.6:dist(q,rim())*.48;
+      return progress-Math.min(3.5,r.gap)-Math.min(3.8,r.room)-Math.min(space,3)+(firstBody(id,q)?12:0)+
         (s.clearing&&!beyond(q)?11:0)+(s.front&&!front(q)?10:0);
     });
   }
@@ -369,6 +417,10 @@ window.createStepGame=function(n,id,saved,play,random,short){
   function teammateGoal(i,a){
     const k=s.slots.indexOf(i),top=k===1||full&&k===2,sign=top?-1:1;
     if(s.clearing)return pt(k%2?.255:.19,top?.158:.842);
+    if(i===s.roller&&!paint(p[i])){
+      // Roll to the basket on the side away from the dribbler's path.
+      return spot(1-2.1/L,.5+(a.y>.5?-.09:.09));
+    }
     if(full&&face(a.x)<.52){
       const x=clamp(face(a.x)+(k===1||k===4?.228:.368),.28,.87);
       return spot(x,.5+sign*(k===1||k===4?.339:.147));
@@ -380,6 +432,83 @@ window.createStepGame=function(n,id,saved,play,random,short){
     let q=spot(x[k],.5+side*(k===0?.124:full&&(k===2||k===3)?.165:.342));
     if(dist(q,a)<3.05||help()&&dist(q,p[id])<1.75)q=spot(full?.646:.263,.5-side*.126);
     return q;
+  }
+  function clearSupport(){
+    s.screener=s.outlet=s.roller=-1;s.screenDir=null;
+  }
+  // A stopped handler needs a passing angle across the defender, not a
+  // teammate standing directly behind the defender. Search reachable cuts.
+  function supportCut(next,marker,exclude){
+    const a=next[id],trial=next.slice();
+    let best;
+    for(const i of white)if(i!==id&&i!==exclude){
+      const q0=p[i];
+      for(const run of [0,1.75,3.45])for(let k=0;k<(run?16:1);k++){
+        const q=run?direction(q0,Math.cos(k*Math.PI/8),Math.sin(k*Math.PI/8),run):q0;
+        if(q.x<.045||q.x>.955||q.y<.075||q.y>.925||firstBody(i,q))continue;
+        if(full&&(s.front||front(a))&&!front(q)||s.clearing&&!beyond(q))continue;
+        if(s.laneTime[i]>1.15&&paint(q))continue;
+        trial[i]=q;
+        const {length,gap,room}=lane(i,trial);
+        if(length<2.25||length>12||gap<.86||room<1.4)continue;
+        const space=Math.min(...white.filter(j=>j!==i).map(j=>dist(q,trial[j])));
+        if(space<1.85)continue;
+        const safety=dist(next[marker],mix(a,q,segment(a,q,next[marker])));
+        const score=2*Math.min(2,gap)+Math.min(3.4,room)+.45*Math.min(3,space)+
+          Math.min(1.6,safety)-.24*Math.abs(length-5)-.16*run-.11*dist(q,rim());
+        if(!best||score>best.score)best={i,q,score};
+      }
+      trial[i]=next[i];
+    }
+    return best;
+  }
+  // The screener approaches a shoulder from the side, leaves the defender
+  // a step, then stays planted while the handler moves around the screen.
+  function screenSpot(next,marker,exclude){
+    const a=next[id],b=next[marker],d=dist(a,b)||1;
+    const x=(b.x-a.x)*L/d,y=(b.y-a.y)*W/d;
+    const shoulder=full?1.63:1.24;
+    let best;
+    for(const sign of [-1,1]){
+      const angle=Math.round(Math.atan2(sign*x,-sign*y)/(Math.PI/4))*Math.PI/4;
+      const dir=[Math.round(Math.cos(angle)),Math.round(Math.sin(angle))];
+      const end=direction(a,...dir,dribbleStep);
+      if(out(end)||full&&front(a)&&!front(end))continue;
+      for(const offset of [.56,.92]){
+        const q=pt(b.x+(x*offset-sign*y*shoulder)/L,b.y+(y*offset+sign*x*shoulder)/W);
+        if(q.x<.055||q.x>.945||q.y<.09||q.y>.91||dist(q,a)<1.87)continue;
+        if(dist(q,mix(a,end,segment(a,end,q)))<1.12)continue;
+        for(const i of white)if(i!==id&&i!==exclude){
+          const run=dist(p[i],q);
+          if(run>4.65||firstBody(i,q)||paint(q)&&s.laneTime[i]>.85)continue;
+          if(all.some(j=>j!==i&&j!==marker&&dist(q,next[j])<1.23))continue;
+          if(exclude>=0&&dist(q,mix(a,next[exclude],segment(a,next[exclude],q)))<.89)continue;
+          const cost=run+.25*dist(end,rim())+offset*.2;
+          if(!best||cost<best.cost)best={i,q,dir,cost};
+        }
+      }
+    }
+    return best;
+  }
+  function helpHandler(next,m,hit){
+    const a=next[id],j=hit?.who>=n?hit.who:nearest(red,a,next);
+    if(m.fault||m.contact||dist(a,next[j])>1.95)return;
+    const cut=supportCut(next,j,-1);
+    if(cut)next[cut.i]=cut.q;
+    const screen=!s.pickedUp&&!s.clearing&&s.screener<0&&screenSpot(next,j,cut?.i??-1);
+    if(screen)next[screen.i]=screen.q;
+    m.support={outlet:cut?.i??-1,screen,marker:j};
+  }
+  function settleSupport(m){
+    clearSupport();
+    if(m.usedScreen>=0&&dist(p[id],m.from[id])>1)s.roller=m.usedScreen;
+    if(!m.support)return;
+    const {screen,outlet,marker}=m.support;
+    s.outlet=outlet;
+    if(!screen||dist(p[screen.i],screen.q)>.28||dist(p[screen.i],p[marker])<1.28)return;
+    const end=direction(p[id],...screen.dir,dribbleStep);
+    if(out(end)||s.front&&!front(end)||firstBody(id,end))return;
+    s.screener=screen.i;s.screenDir=screen.dir;
   }
   function respond(next,pace=1,holding=false){
     const a=next[s.owner];
@@ -400,6 +529,8 @@ window.createStepGame=function(n,id,saved,play,random,short){
       next[i]=clip(step(p[i],q,(on?2.28:full?3.03:2.06)*pace));
     }
     spread(next,holding);
+    if(s.screener>=0)next[s.screener]=copy(p[s.screener]);
+    if(pace<1&&s.outlet>=0)next[s.outlet]=copy(p[s.outlet]);
   }
   function spread(next,holding=false){
     // Declutter the destination while respecting the child and ball carrier.
@@ -415,21 +546,24 @@ window.createStepGame=function(n,id,saved,play,random,short){
       if(w!==1)next[j]=clip(pt(b.x+dx*(1-w),b.y+dy*(1-w)));
     }
   }
+  function clearAdvice(){
+    if(s.red)return 'Red must go outside the green line. Guard '+s.names[s.assignment]+'.';
+    if(own())return 'Dribble left past the green line or pass outside it.';
+    if(s.passReady)return 'You’re outside! Tap Call to get the ball.';
+    return beyond(p[id])?'Stay outside the green line. Find a gap for a pass.':
+      'Run past the green line. Then tap Call.';
+  }
   function advise(){
-    if(s.clearing){
-      if(s.red)return say('Guard the arc','Red must clear the arc. Cover your player.');
-      if(own())return say('Clear first','Go left beyond the line or pass to someone outside.');
-      return say('Help clear it','Move outside the arc. Then call for a pass.');
-    }
+    if(s.clearing)return say(s.red?'Guard the arc':own()?'Clear first':'Help clear it',clearAdvice());
     if(s.red){
       const name=s.names[s.assignment];
       return say('Guard '+name,s.owner===s.assignment?'Stay between '+name+' and the hoop. Tap Guard.':
         'Watch '+name+' and the ball. Follow the gold shield.');
     }
     if(help()){
-      if(s.passer===id&&s.hold<2)return say('Give and go','Cut towards the hoop for a pass back!');
-      return s.passReady?say('You’re open!','Call for the ball. Your teammate chooses the pass.'):
-        say('Get open','Tap an arrow to run or tap Cut to find space.');
+      if(s.passReady)return say('You’re open!','Tap Call to ask '+s.names[s.owner]+' to pass to you.');
+      if(s.passer===id&&s.hold<2)return say('Give and go','Tap Cut. When Call turns green, tap it for a pass back!');
+      return say('Get open','Move or tap Cut. Tap Call when it turns green.');
     }
     if(s.shotClock<=3)return say('Shot clock!','Shoot before the clock runs out.');
     if(s.pickedUp)return say('Feet still','Your dribble ended. Pass or shoot. No second dribble!');
@@ -444,6 +578,14 @@ window.createStepGame=function(n,id,saved,play,random,short){
   }
   function ready(title,msg){
     rest('play');
+    if(s.outlet!==s.passTarget)s.outlet=-1;
+    if(s.screener>=0){
+      s.suggestion=s.screenDir;
+      return say('Screen!','Tap the green arrow to go around the blue ring.');
+    }
+    if(s.roller>=0&&!s.clearing)return say('Nice move!',s.names[s.roller]+' slowed Red down. Look up for a pass or drive.');
+    if(s.outlet>=0&&title!=='Dribble ended'&&s.heldClose<2)
+      return say('Help is here!',s.names[s.outlet]+' got open. Tap Pass or tap their shirt.');
     if(own()&&title==='Lane blocked'&&s.passTarget<0)msg='Step sideways to get around the defender.';
     if(title)say(title,msg);else advise();
   }
@@ -452,15 +594,15 @@ window.createStepGame=function(n,id,saved,play,random,short){
     possession(i);
     if(me)s.personal.stops++;
     play(s.red?'catch':'assist');
-    ready(title,side()+' ball. '+(s.clearing?'Clear the arc before shooting.':
-      s.red?'Protect the '+(full?arrow()+' ':'')+'hoop.':'Attack '+arrow()+'. Look up for a pass.'));
+    ready(title,s.clearing?clearAdvice():side()+' ball. '+(s.red?
+      'Protect the '+(full?arrow()+' ':'')+'hoop.':'Attack '+arrow()+'. Look up for a pass.'));
   }
   // A hint must suggest an actual legal arrow, including near a boundary.
   // Compare the whole path with each set defender before teaching a drive.
   function bestDirection(aim){
-    const a=p[id],options=[],stride=full?3.35:2.25;
+    const a=p[id],options=[];
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(dx||dy){
-      const b=direction(a,dx,dy,stride);
+      const b=direction(a,dx,dy,dribbleStep);
       if(out(b)||s.front&&!front(b))continue;
       const gap=Math.min(...red.map(i=>dist(mix(a,b,segment(a,b,p[i])),p[i])));
       const bonus=s.clearing&&beyond(b)?4:full&&!s.front&&front(b)?1.3:0;
@@ -473,15 +615,20 @@ window.createStepGame=function(n,id,saved,play,random,short){
   function coach(){
     if(s.motion)return;
     clearHint();
+    if(s.phase==='checkReady'){s.suggestion='primary';return say('Check-ball',checkTip())}
     const tip=(q,msg)=>{
       const a=p[id],dx=(q.x-a.x)*L,dy=(q.y-a.y)*W;
       const k=Math.atan2(dy,dx)/(Math.PI/4),angle=Math.round(k)*Math.PI/4;
-      s.suggestion=[Math.round(Math.cos(angle)),Math.round(Math.sin(angle))];s.guide=q;
+      s.suggestion=[Math.round(Math.cos(angle)),Math.round(Math.sin(angle))];
       say('Try this arrow',msg);
     };
     const shotOK=!s.clearing&&dist(p[id],rim())<(full?4.45:3.55);
     if(s.phase==='play'&&own()&&!s.clearing&&(shotOK||s.shotClock<=2||s.time!==null&&s.time<1.5)){
       s.suggestion='primary';return say('Look at the rim','Tap Shoot. Close shots are easier.');
+    }
+    if(s.phase==='play'&&own()&&s.screener>=0){
+      return tip(direction(p[id],...s.screenDir,dribbleStep),
+        'Dribble past '+s.names[s.screener]+'. The screen slows your defender.');
     }
     const bestMate=s.passTarget??-1;
     const passAhead=bestMate>=0&&dist(p[bestMate],rim())<dist(p[id],rim())-1.6;
@@ -498,14 +645,18 @@ window.createStepGame=function(n,id,saved,play,random,short){
     }
     if(s.phase!=='play'){s.suggestion='primary';return}
     if(s.red){
-      if(dist(p[id],matchup())<2.4){s.suggestion='primary';return say('Hands up','Tap Guard. Stand tall without reaching.')}
-      return tip(matchup(),'Slide between '+s.names[s.assignment]+' and the basket.');
+      if(dist(p[id],matchup())<2.4){s.suggestion='primary';return say('Hands up',s.clearing?clearAdvice():'Tap Guard. Stand tall without reaching.')}
+      return tip(matchup(),s.clearing?clearAdvice():'Slide between '+s.names[s.assignment]+' and the basket.');
     }
     if(help()){
+      if(s.clearing){
+        if(s.passReady){s.suggestion='primary';return say('Help clear it',clearAdvice())}
+        return tip(cutSpot(),clearAdvice());
+      }
       if(s.laneTime[id]>1.5&&paint(p[id])){
         return tip(pt(p[id].x,p[id].y<.5?.14:.86),'Run out of the key before 3 seconds.');
       }
-      if(s.passReady&&dist(p[id],rim())<dist(p[s.owner],rim())+1.25){s.suggestion='primary';return say('Call for it','You have a clear lane. Call for a pass!')}
+      if(s.passReady){s.suggestion='primary';return say('Call for it','Tap Call to ask '+s.names[s.owner]+' to pass to you!')}
       return tip(cutSpot(),'Move away from Red. Show your hands.');
     }
     const best=bestDirection(s.clearing?pt(.113,.5):rim());
@@ -514,7 +665,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
       if(bestMate<0)return say('Tight defence','Look for a gap. Try a quick pass.');
       return say('Pass around Red','Tap '+s.names[s.hintKid]+' to move the ball.');
     }
-    tip(best.b,s.clearing?'Move away from the hoop to clear it.':'Go around Red. Attack the '+arrow()+' hoop.');
+    tip(best.b,s.clearing?'Dribble past the green line before you shoot.':'Go around Red. Attack the '+arrow()+' hoop.');
   }
   // Durations are for the basketball play, independent of device frame rate.
   function spend(dt,countBack=true){
@@ -567,6 +718,16 @@ window.createStepGame=function(n,id,saved,play,random,short){
       if(s.heldClose>=5){fault('5 seconds','Pass, shoot or dribble when guarded.');return}
     }
     s.dribbling=false;
+    if(own())settleSupport(m);
+    if(m.request){
+      if(s.clearing&&beyond(a))s.clearing=false;
+      if(answerCall())return;
+      if(s.clearing)return ready('Help clear it',clearAdvice());
+      if(s.front&&!front(p[id]))return ready('Cross halfway','Run across the middle line, then call again.');
+      ready('Pass blocked','Tap Cut to get open. Call when it turns green.');
+      s.suggestion='secondary';
+      return;
+    }
     if(s.clearing&&beyond(a)){
       s.clearing=false;ready('Cleared!',s.red?'Red can shoot now. Hands up!':'Now attack the basket.');return;
     }
@@ -584,8 +745,9 @@ window.createStepGame=function(n,id,saved,play,random,short){
     if(inbound)next[id]=clip(step(p[id],pt(.5,.5),2.25));
     else respond(next,.19);
     separatePaths(next);
-    const safe=white.filter(i=>i!==id&&(!s.front||front(next[i]))&&
+    const safe=white.filter(i=>i!==id&&i!==s.screener&&(!s.front||front(next[i]))&&
       (!s.clearing||beyond(next[i]))&&tracePass(i,next,inbound).receiver===i);
+    if(safe.includes(s.outlet))return s.outlet;
     return safe.length?passChoice(next,safe):-1;
   }
   function tracePass(to,next,inboundPass){
@@ -617,13 +779,27 @@ window.createStepGame=function(n,id,saved,play,random,short){
       seconds:clamp(.23+dist(a,target)/13,.34,1.45)
     };
   }
-  function passing(to,next,inboundPass=false){
+  function passing(to,next,inboundPass=false,requested=false){
     if(!all.includes(to)||to===s.owner)return;
     const a=p[s.owner];
     if(inboundPass)next[s.owner]=clip(step(a,pt(.5,.5),2.25));
     separatePaths(next);
     const flight=tracePass(to,next,inboundPass);
-    if(flight.cut<1)for(const i of all)next[i]=mix(p[i],next[i],ease(flight.cut));
+    flight.requested=requested;
+    if(flight.cut<1)for(const i of all)if(!inboundPass||i!==s.owner)next[i]=mix(p[i],next[i],ease(flight.cut));
+    // Even a short deflection ends the throw-in. Leave an entry lane for
+    // the thrower when the intended receiver is right on the boundary.
+    if(inboundPass){
+      if(out(next[s.owner])){
+        const entries=[];
+        for(let k=0;k<16;k++){
+          const q=direction(a,Math.cos(k*Math.PI/8),Math.sin(k*Math.PI/8),1.85);
+          if(!out(q)&&!firstBody(s.owner,q))entries.push(q);
+        }
+        if(entries.length)next[s.owner]=minimum(entries,q=>dist(q,pt(.5,.5)));
+      }
+      separatePaths(next);
+    }
     startMotion('pass',.42+Math.min(.62,dist(a,flight.target)/19),next,flight);
     play('pass');
   }
@@ -642,7 +818,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
     if(m.intercept){
       newBall(to,s.names[to]+' stole it!');
       s.facing=caughtFacing;
-      if(s.red)s.message=s.clearing?'Red must clear the arc. Guard your player!':'Red ball. Get back on defence!';
+      if(s.red&&!s.clearing)s.message='Red ball. Get back on defence!';
       return;
     }
     if(s.front&&!front(p[to])){fault('Backcourt','Keep passes on this side of halfway.',p[to]);return}
@@ -657,6 +833,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
     }
     if(give){ready('Give and go!','Pass, cut and catch. Now look at the hoop.');return}
     if(cut){ready('Great cut!','You ran into space. Shoot or find a teammate.');return}
+    if(m.requested&&wasReceiver){ready('Good call!',s.names[from]+' passed to you. Look for a shot or a pass.');return}
     ready();
   }
   function setFree(i,count,keep){
@@ -794,7 +971,8 @@ window.createStepGame=function(n,id,saved,play,random,short){
       }
       if(action==='move'){
         if(s.pickedUp){fault('Double dribble','Once you stop, pass or shoot.');return}
-        next[id]=direction(a,dx,dy,full?3.35:2.25);
+        if(s.screener>=0&&dx===s.screenDir[0]&&dy===s.screenDir[1])m.usedScreen=s.screener;
+        next[id]=direction(a,dx,dy,dribbleStep);
         if(out(next[id])){
           const q=next[id];next[id]=pt(clamp(q.x),clamp(q.y));
           m.fault=['Out of bounds','Stay inside the lines.'];
@@ -806,7 +984,11 @@ window.createStepGame=function(n,id,saved,play,random,short){
     }else{
       if(action==='move')next[id]=clip(direction(p[id],dx,dy,full?3.65:2.52));
       else if(action==='primary'){
-        if(help()){s.ask=2;s.callTime=1}
+        if(help()){
+          if(answerCall())return;
+          s.callTime=1;
+          m.request=true;
+        }
         else{s.guard=true;next[id]=clip(step(p[id],matchup(),1.93))}
       }else if(action==='secondary'){
         if(s.red)next[id]=clip(step(p[id],matchup(),3.1));
@@ -823,12 +1005,13 @@ window.createStepGame=function(n,id,saved,play,random,short){
       }
       hit=firstBody(id,next[id]);
       if(hit)next[id]=mix(p[id],next[id],hit.at);
-      const ai=plan(next);
+      const urgent=s.shotClock<=1.55||s.time!==null&&s.time<=1.55;
+      const ai=m.request&&!urgent?{go:passingAngle()}:plan(next);
       if(ai.shot){shoot(next);return}
       if(ai.pass!=null){
         respond(next,.24);passing(ai.pass,next);return;
       }
-      if(s.ask){s.ask--;m.reason=['Keep moving','Try running to a gap closer to the hoop.']}
+      if(m.request)say('You called!',s.names[s.owner]+' is looking for a way to pass.');
       next[s.owner]=drive(ai.go);
       if(full&&s.front&&face(next[s.owner].x)<=.5)next[s.owner].x=face(.54);
       m.dribble=true;
@@ -857,9 +1040,11 @@ window.createStepGame=function(n,id,saved,play,random,short){
     respond(next,1,own()&&!m.dribble);
     // The player who stopped a drive holds their position for this beat.
     if(hit&&own())next[hit.who]=copy(p[hit.who]);
+    if(own()&&s.screener<0&&!(s.roller>=0&&!hit))helpHandler(next,m,hit);
     s.dribbling=m.dribble;
     startMotion('play',.65,next,m);
   }
+  const crossesHalfway=(dx,dy)=>!front(direction(p[id],dx,dy,dribbleStep));
   function choices(){
     let primary='',secondary='',centre='',move='';
     switch(s.phase){
@@ -886,6 +1071,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
       default:primary='Next';
     }
     return {primary,secondary,centre,move,enabled:!s.motion&&s.phase!=='end',
+      backcourt:full&&s.front&&own()&&!s.pickedUp&&move&&!s.motion?crossesHalfway:null,
       hint:Array.isArray(s.suggestion)?s.suggestion:null,primaryHint:s.suggestion==='primary'||s.passReady&&!s.suggestion,
       secondaryHint:s.suggestion==='secondary',centreHint:s.suggestion==='centre'};
   }
@@ -932,10 +1118,10 @@ window.createStepGame=function(n,id,saved,play,random,short){
     switch(m.kind){
       case 'jump':
         possession(m.receiver);gameTime(.53);s.ap=!s.red;play('catch');
-        ready(side()+' wins the tip',own()?'Tap an arrow beside YOU to dribble or pass ahead.':
+        ready(side()+' wins the tip',own()?'Tap an arrow below to dribble or pass ahead.':
           'Tap an arrow to defend. Watch the player with the shield.');break;
       case 'flip':
-        if(s.wonToss)rest('choose',s.toss+' · You win!','Take the ball first or save it for overtime?');
+        if(s.wonToss)rest('choose',s.toss+' · You win!','Start now or go first if the game ends in a tie?');
         else toss(true);
         break;
       case 'check':play('catch');ready();break;
@@ -955,5 +1141,6 @@ window.createStepGame=function(n,id,saved,play,random,short){
     }
   }
   if(saved&&own()&&!s.motion&&['play','inbound'].includes(s.phase))s.passTarget=clearPass();
+  if(saved&&help()&&!s.motion&&s.phase==='play')s.passReady=!!callLane();
   return {state:s,choose,choices,advance,hint:coach,period,clockLabel};
 };

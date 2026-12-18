@@ -337,7 +337,8 @@
   // keeping the ball behind the opposite hip and the lead foot on the floor.
   window.drawKid = function(ctx,{id=0,x,y,h,face=1,pose="idle",t=0,progress=0,reduced=false,still=false,number}) {
     c=ctx;
-    const s=team[id], phase=t*4.5+id*1.79, wave=reduced?0:Math.sin(phase);
+    const screen=pose==="screen";
+    const s=team[id], phase=t*4.5+id*1.79, wave=reduced||screen?0:Math.sin(phase);
     const p=Math.max(0,Math.min(1,progress));
     const shot=pose==="shoot", pass=pose==="pass", defend=pose==="defend", ready=pose==="ready";
     const cheer=pose==="cheer", sad=pose==="sad", dribble=pose==="dribble", catching=pose==="catch";
@@ -378,6 +379,9 @@
       bx+=9+wave*3;by+=6;tilt=.12;stride=14;
     } else if (boxout) {
       by+=11;tilt=-.12;stride=17;
+    } else if (screen) {
+      // Plant both feet under the shoulders and soften the knees.
+      by=5;tilt=0;stride=2;
     } else if (pivot) {
       bx-=4;by+=6;tilt=.04;
     } else if (slide) {
@@ -425,6 +429,10 @@
     } else if (boxout) {
       far=[32,124,41,100,true,.28];
       near=[-32,124,-36,101,true,-.12];
+    } else if (screen) {
+      // Elbows stay tucked and both hands meet just below the number.
+      far=[25,125,10,139,false,-.52];
+      near=[-25,125,-2,138,false,.48];
     } else if (slide) {
       far=[48,99-shuffle*6,73,90-shuffle*8,true,.88];
       near=[-48,98+shuffle*6,-72,89+shuffle*8,true,-.82];
@@ -468,12 +476,13 @@
     }
     // Turn the body away on a pivot. Eyes stay up to find the next pass.
     if (pivot) c.scale(-1,1);
-    arm(s,20,99+slump*4,...far,false);
+    if(!screen)arm(s,20,99+slump*4,...far,false);
     jersey(s,pivot?-face:face,number);
+    if(screen)arm(s,22,99,...far,false);
     c.save();
     if (pivot) c.scale(-1,1);
     c.translate(shot?-4*go:-4*high,78+slump*5); c.rotate(tilt+wave*.022); c.translate(0,-78);
-    const blink=!reduced && (t+id*1.427)%3.81<.10;
+    const blink=!reduced&&!screen && (t+id*1.427)%3.81<.10;
     const squeezed=cheer?(style===0||style===2||style===3):sad&&style===2;
     head(id,s,blink||squeezed,cheer||ready||call||pose==="idle",shot?2*go:contest||boxout?2:2*high,pose);
     c.restore();

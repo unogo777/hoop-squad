@@ -201,6 +201,8 @@ window.createLivePad = function(match, actions) {
     command(action,defence ? 'guard' : offBall ? 'call' : 'shoot');
     text(passLabel,defence ? (locked ? 'Match up' : 'Switch') : offBall ? 'Cut' : 'Pass');
     text(actionLabel,aiming ? (s.tapAim ? 'Tap!' : 'Release') : defence ? 'Guard' : offBall ? 'Call' : 'Shoot');
+    if(offBall&&!action.hasAttribute('aria-label'))action.setAttribute('aria-label','Call for the ball');
+    else if(!offBall&&action.hasAttribute('aria-label'))action.removeAttribute('aria-label');
     action.classList.toggle('calling',offBall && s.callTime > 0);
     action.classList.toggle('openLane',offBall && playing && s.passReady);
     pass.classList.toggle('running',locked && (offBall || defence) && s.runTime > 0);

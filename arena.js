@@ -12,12 +12,6 @@ window.createArena = function(canvas,park,targets,choose) {
   let zoom=1,zoomX=1,dx=0,dy=0,hotspots;
   let live=false,steps=false,players=[],liveRelease=null,clearArc;
   const tipPlay=s=>s.phase==='tip'||s.phase==='jump';
-  let stepGuide=null;
-  function hitGuide(clientX,clientY){
-    if(!stepGuide||!steps)return false;
-    const bounds=canvas.getBoundingClientRect();
-    return Math.hypot(clientX-bounds.left-stepGuide.x,clientY-bounds.top-stepGuide.y)<=Math.max(22,stepGuide.r);
-  }
   const checkPlay=s=>s.phase==='checkReady'||s.phase==='check';
   const coinPlay=s=>s.phase==='coin'||s.phase==='flip'||s.phase==='choose';
   function project(x,y){
@@ -648,7 +642,7 @@ window.createArena = function(canvas,park,targets,choose) {
     }else if((s.phase==='play'||s.phase==='ready')&&s.hintKid===i&&!defender&&!offBall){
       pose='call';face=ballSide;
     }
-    if(offBall&&s.callTime>0&&['play','ready','pass'].includes(s.phase)){
+    if(offBall&&(s.callTime>0||s.passReady&&!s.motion&&!running)&&['play','ready','pass'].includes(s.phase)){
       pose='call';face=ballSide;
     }
     if(i===s.user&&s.guard&&defender){pose='contest';face=ballSide}
@@ -685,30 +679,8 @@ window.createArena = function(canvas,park,targets,choose) {
     const r=Math.max(16,from.h*.23),angle=Math.atan2(to.y-from.y,to.x-from.x);
     let dist=Math.hypot(to.x-from.x,to.y-from.y);
     if(dist<r)return;
-    if(steps){
-      // Keep the floor target at the chosen spot. When it projects onto a
-      // runner's face, place the arrow beside it with a short leader.
-      const free=(x,y)=>x>r&&x<w-r&&y>h*.165+r&&y<h-r&&!p.some(a=>
-        Math.abs(x-a.x)<a.h*.31+r&&y<a.y-a.h*.29+r&&y>a.y-a.h*1.08-r);
-      if(!free(to.x,to.y)){
-        let marker;
-        for(const d of [r*1.45,r*2.35,r*3.25]){
-          for(const shift of [0,Math.PI,Math.PI/2,-Math.PI/2,.79,-.79,2.36,-2.36]){
-            const x=to.x+d*Math.cos(angle+shift),y=to.y+d*Math.sin(angle+shift);
-            if(free(x,y)){marker={x,y};break}
-          }
-          if(marker)break;
-        }
-        if(marker){
-          line([[to.x,to.y],[marker.x,marker.y]],ink,r*.23);
-          line([[to.x,to.y],[marker.x,marker.y]],mint,r*.13);
-          ellipse(to.x,to.y,r*.24,r*.24,mint,ink,r*.072);
-          return {...marker,r,angle:s.red?null:angle};
-        }
-      }
-    }
-    // On a crowded lane, end the direction arrow just before a face.
-    for(let i=0;!steps&&i<5&&dist>r*3;i++){
+    // Keep the free-play destination marker clear of faces.
+    for(let i=0;i<5&&dist>r*3;i++){
       if(!p.some(a=>Math.abs(to.x-a.x)<a.h*.205+r&&
         Math.abs(to.y-a.y+a.h*.73)<a.h*.215+r))break;
       dist-=r*.57;
@@ -721,7 +693,7 @@ window.createArena = function(canvas,park,targets,choose) {
       line(path,ink,r*.25);line(path,mint,r*.13);
     }
     c.restore();
-    return {...to,r,angle:s.red?null:angle};
+    return {...to,r};
   }
   function celebrate(rim,k){
     if(reduced)return;
@@ -835,16 +807,17 @@ window.createArena = function(canvas,park,targets,choose) {
     if(steps)markCourt(s,rim);
     for(const r of baseRims){paintRim(c,r,r===rim?dip:0,false);paintRim(c,r,0,true)}
     if(scored)celebrate(rim,k);
-    const guide=s.guide&&guideSpot(s,p);
-    stepGuide=steps?guide:null;
-    const free=i=>i!==s.user&&(i===s.hintKid||steps&&i===s.passTarget)&&!s.red&&
+    const guide=!steps&&s.guide&&guideSpot(s,p);
+    const screen=!s.red&&s.owner===s.user&&s.phase==='play'?s.screener:-1;
+    const blue='#69caff';
+    const free=i=>i!==s.user&&i!==screen&&(i===s.hintKid||i===s.outlet||steps&&i===s.passTarget)&&!s.red&&
       !s.motion&&['play','ready','inbound'].includes(s.phase);
     const carrying=['ready','play','aim'].includes(s.phase)||
       steps&&(s.phase==='inbound'||s.phase==='free')||
       s.phase==='pass'&&k<(s.motion.release??.19)||s.phase==='shot'&&k<.3245;
     const carrier=carrying?s.owner:steps&&checkPlay(s)&&k<.22?s.checker:-1;
     const assignment=!scored&&s.locked&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
-    const open=s.passReady&&s.locked&&!s.red&&s.user!==s.owner&&['ready','play'].includes(s.phase);
+    const open=s.passReady&&s.locked&&!s.red&&!s.motion&&s.user!==s.owner&&['ready','play'].includes(s.phase);
     const hands=[],roles=[];
     for(const i of order){
       const {x,y,h:ht}=p[i],me=i===s.user;
@@ -852,7 +825,7 @@ window.createArena = function(canvas,park,targets,choose) {
       if(steps&&coinPlay(s))continue;
       if(i>=s.n&&i!==carrier&&i!==assignment)continue;
       const handler=i===carrier&&!me;
-      const tone=me?gold:i>=s.n?coral:free(i)&&!handler?mint:white;
+      const tone=me?gold:i>=s.n?coral:i===screen?blue:free(i)&&!handler?mint:white;
       const width=Math.max(2,unit*(me?4.5:handler?4:2.8));
       const base=y+ht*.017,rx=ht*((me||handler)?.455:.398),ry=ht*((me||handler)?.13:.102);
       if(me&&open){
@@ -862,9 +835,9 @@ window.createArena = function(canvas,park,targets,choose) {
         ellipse(x,base,xGlow,yGlow,null,ink,width*1.5);
         ellipse(x,base,xGlow,yGlow,null,mint,width);
       }
-      if(i===assignment){
+      if(i===assignment||i===screen){
         ellipse(x,base,rx+width*1.2,ry+width*1.2,null,ink,width*1.78);
-        ellipse(x,base,rx+width*1.2,ry+width*1.2,null,gold,width);
+        ellipse(x,base,rx+width*1.2,ry+width*1.2,null,i===screen?blue:gold,width);
       }
       ellipse(x,base,rx,ry,me?'#ffdf214f':'#181d673d',ink,width+Math.max(2,unit*3));
       ellipse(x,base,rx,ry,null,tone,width);
@@ -877,6 +850,10 @@ window.createArena = function(canvas,park,targets,choose) {
     }
     for(const i of order){
       roles[i]=livePose(s,p,i,k,rim);
+      if(i===screen)roles[i]={pose:'screen',face:s.right===false?1:-1};
+      if(i===s.outlet&&free(i)&&s.owner===s.user){
+        roles[i]={pose:'call',face:p[i].x<p[s.owner].x?1:-1,still:roles[i].pose!=='run'};
+      }
       const id=s.kits?.[i]??ids[i<s.n?i:i-s.n+5];
       hands[i]=drawKid(c,{...p[i],id,number:s.numbers?.[i],t:s.t,reduced,...roles[i]});
     }
@@ -890,7 +867,13 @@ window.createArena = function(canvas,park,targets,choose) {
       c.save();
       c.globalAlpha=p.some(a=>Math.abs(guide.x-a.x)<a.h*.42&&
         guide.y>a.y-a.h*1.07&&guide.y<a.y+a.h*.1)?.63:.87;
-      floorButton(guide,true,s.t);
+      if(s.red)floorButton(guide,true,s.t);
+      else{
+        const {x,y,r}=guide;
+        ellipse(x,y,r*.91,r*.50,'#56ffc956',ink,r*.24);
+        ellipse(x,y,r*.91,r*.50,null,mint,r*.13);
+        ellipse(x,y,r*.32,r*.18,mint,ink,r*.064);
+      }
       c.restore();
     }
     const jumpers=steps&&tipPlay(s)?s.motion?.jumpers??s.jumpers:null;
@@ -904,13 +887,13 @@ window.createArena = function(canvas,park,targets,choose) {
     }
     if(!steps)paintBall();
     // The player, their matchup and the ball handler get first choice.
-    const priority=i=>i===s.user?0:i===assignment?1:i===carrier?2:i<s.n?3:4;
+    const priority=i=>i===s.user?0:i===assignment||i===screen?1:i===carrier||i===s.outlet?2:i<s.n?3:4;
     for(const i of order.sort((a,b)=>priority(a)-priority(b))){
       const a=p[i],me=i===s.user,handler=i===carrier&&!me,away=i>=s.n;
       if(scored&&!me&&i!==s.owner)continue;
-      const shield=i===assignment,name=me?'YOU':s.names[i];
+      const shield=i===assignment,name=me?'YOU':i===screen?'Screen':s.names[i];
       const spot=jumpers?.includes(i)?{x:a.x,y:a.y+a.h*.21}:
-        labelSpot(p,i,me,me||handler||shield,guide,p[carrier],hands[carrier],tagWidth(name,handler,shield));
+        labelSpot(p,i,me,me||handler||shield||i===screen||i===s.outlet,guide,p[carrier],hands[carrier],tagWidth(name,handler,shield));
       if(!spot){
         // In a very tight pack, keep the chevron and shield without text.
         if(shield){
@@ -921,7 +904,7 @@ window.createArena = function(canvas,park,targets,choose) {
         }
         continue;
       }
-      const fill=me?gold:away?redPlate:free(i)&&!handler?mint:white;
+      const fill=me?gold:away?redPlate:i===screen?blue:free(i)&&!handler?mint:white;
       a.caption=tag(spot.x,spot.y,name,fill,away?white:ink,shield,handler,spot.side);
     }
     if(steps)paintBall();
@@ -1005,5 +988,5 @@ window.createArena = function(canvas,park,targets,choose) {
       }
     }
   }
-  return {draw,resize,hitKid,hitOpponent,hitCoin,hitGuide,project,position:i=>players[i]};
+  return {draw,resize,hitKid,hitOpponent,hitCoin,project,position:i=>players[i]};
 };
