@@ -1,5 +1,5 @@
 // build.cjs fills the cache version and file list for the published game only.
-const VERSION = '1692a1f17fa3d29e';
+const VERSION = '69552786b124c380';
 const FILES = ["./","index.html","game.css","audio.js","roster.js","players.js","coach.js","court.js","gym.js","arena.js","tactics.js","playbook.js","stepPad.js","stepGame.js","stepPad.css","rulebook.js","live.js","matches.js","game.js","game.webmanifest","sources.md","assets/bangers-LICENSE.txt","assets/bangers.woff2","assets/icon.png","assets/icon.svg","assets/lilita-one-LICENSE.txt","assets/lilita-one.woff2","assets/nunito-LICENSE.txt","assets/nunito.woff2","assets/park.webp","assets/poster.webp","assets/title.svg"];
 const scope = self.registration.scope;
 const prefix = 'hoop-squad:' + scope + ':';

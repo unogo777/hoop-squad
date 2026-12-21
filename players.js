@@ -528,7 +528,7 @@
     c.restore();
     arm(s,-21+turnShoulder,99+slump*4,...near,true);
     c.restore();
-    return {x:x+face*(bx+(pivot?-ballX:ballX))*h/200,y:y+(by+ballY-200)*h/200};
+    return {x:x+face*(bx+(pivot?-ballX:ballX))*h/200,y:y+(by+ballY-200)*h/200,lift:lift*h/200};
   };
   window.drawKid.jerseyNumber=id=>team[id].n;
 })();

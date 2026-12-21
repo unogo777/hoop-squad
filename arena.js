@@ -10,7 +10,7 @@ window.createArena = function(canvas,park,targets,choose) {
   const mix=(x,y,k)=>x+(y-x)*k,clamp=x=>Math.max(0,Math.min(1,x));
   let w,h,d,top,bottom,unit,full,rims,baseRims,options,imagesReady=false;
   let zoom=1,zoomX=1,dx=0,dy=0,hotspots;
-  let live=false,steps=false,players=[],liveRelease=null,clearArc;
+  let live=false,steps=false,players=[],liveRelease=null,clearArc,toolbar=[];
   const tipPlay=s=>s.phase==='tip'||s.phase==='jump';
   const checkPlay=s=>s.phase==='checkReady'||s.phase==='check';
   const coinPlay=s=>s.phase==='coin'||s.phase==='flip'||s.phase==='choose';
@@ -29,13 +29,21 @@ window.createArena = function(canvas,park,targets,choose) {
     live=s.live===true;steps=live&&!!s.steps;players=[];liveRelease=null;
     if(live){
       unit=Math.min(w/1120,h/625);
+      // Keep the player pointer clear of the clock, including the second
+      // row used on a portrait iPad. Read the controls only on resize.
+      toolbar=['scoreboard','goal','matchTools','pause','sound'].map(id=>
+        document.getElementById(id)?.getBoundingClientRect()).filter(b=>b?.height);
+      const controls=Math.max(0,...toolbar.map(b=>b.bottom))+6;
       // A steeper view on the full court gives the ten players more floor.
       // Keep the touchlines in sight, even with a thrower outside the court.
       if(full){
         top=h*(steps?(w<h?.264:.302):(w<h?.238:.263));
-        bottom=h*(steps?.943:.951);
+        if(steps)top=Math.min(h*.365,Math.max(top,controls+playerHeight(0)*1.06+typeSize()*.9+h*.025));
+        // Leave space below a near-sideline thrower for the full name.
+        bottom=steps?Math.min(h*.943,(h-1.48*typeSize()-6-h*.014+top*.035)/1.035):h*.951;
       }else{
         top=h*(steps?(w<h?.311:.38):(w<h?.29:.345));
+        if(steps)top=Math.min(h*.416,Math.max(top,controls+playerHeight(0)*1.085+typeSize()*.9));
         bottom=h*(steps?.929:.951);
       }
       targets?.replaceChildren();
@@ -77,7 +85,7 @@ window.createArena = function(canvas,park,targets,choose) {
   function tagWidth(text,hasBall,shield){
     const size=typeSize();
     c.font=size+'px Lilita, sans-serif';
-    return c.measureText(text).width+size*(1.18+(hasBall?1.14:0)+(shield?1.17:0));
+    return c.measureText(text).width+size*((live?.88:1.18)+(hasBall?1.14:0)+(shield?1.17:0));
   }
   function tag(x,y,text,fill,fg,shield=false,hasBall=false){
     const size=typeSize(),hh=size*1.48,ww=tagWidth(text,hasBall,shield);
@@ -103,7 +111,7 @@ window.createArena = function(canvas,park,targets,choose) {
     c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
     const textShift=shield?(hasBall?0:.585*size):hasBall?.57*size:0;
     c.fillText(text,x+textShift,y+hh*.52);
-    if(live)return {left:l,top:y,right:l+ww,bottom:y+hh};
+    if(live)return {text,left:l,top:y,right:l+ww,bottom:y+hh};
   }
   function floorButton(pos,lit,t){
     const r=pos.r;
@@ -182,7 +190,7 @@ window.createArena = function(canvas,park,targets,choose) {
     for(let pass=0;pass<(crowded?2:1);pass++){
       for(let i=0;i<pts.length;i++)for(let j=0;j<i;j++){
         const a=pts[i],b=pts[j],size=(a.h+b.h)*.5;
-        const depth=clamp((.98-Math.abs(a.y-b.y)/size)*2);
+        const depth=clamp(((steps?1.45:.98)-Math.abs(a.y-b.y)/size)*(steps?3.4:2));
         const gap=a.x-b.x;
         if(!depth||Math.abs(gap)>=size*.69)continue;
         // If two players line up vertically, show both faces. Blend sides
@@ -201,7 +209,7 @@ window.createArena = function(canvas,park,targets,choose) {
       for(let i=0;i<p.length;i++){
         const {x,y}=p[i],a=pts[i],at=project(x,y).x;
         if(x<=0||x>=1||y<=0||y>=1){a.x=at;continue}
-        if(full)a.x=Math.max(at-a.h*.24,Math.min(at+a.h*.24,a.x));
+        if(full)a.x=Math.max(at-a.h*.34,Math.min(at+a.h*.34,a.x));
         const cut=t=>{
           if(t<0||t>1)return;
           const edge=project(t,y).x;
@@ -511,8 +519,7 @@ window.createArena = function(canvas,park,targets,choose) {
     }
     ball(x,y,rad,angle);
   }
-  // Free play uses the last painted silhouettes, not a collection of DOM
-  // buttons chasing moving players. Coordinates are PointerEvent.clientX/Y.
+  // Hit test the last painted shirts and names in canvas coordinates.
   function hitPlayer(clientX,clientY,opponent){
     if(!live||!players.length)return -1;
     const rect=canvas.getBoundingClientRect();
@@ -524,7 +531,8 @@ window.createArena = function(canvas,park,targets,choose) {
     // behind it. A tap directly on a name always belongs to that player.
     for(let i=0;i<(opponent?players.length:n);i++){
       const a=players[i],rx=Math.max(25,a.h*.475),ry=Math.max(32,a.h*.69);
-      const tag=a.caption;
+      const tag=a.caption,u=a.indicator;
+      if(u?.text==='YOU'&&x>=u.left&&x<=u.right&&y>=u.top&&y<=u.bottom)return -1;
       if(tag&&x>=tag.left&&x<=tag.right&&y>=tag.top&&y<=tag.bottom)return (i>=n)===opponent?i:-1;
       const ax=Math.abs(x-a.x)/rx,ay=Math.abs(y-a.y+a.h*.46)/ry;
       const score=(x-a.x)**2+(y-a.y+a.h*.46)**2;
@@ -765,56 +773,111 @@ window.createArena = function(canvas,park,targets,choose) {
       c.fillRect(0,0,5*unit,11*unit);c.restore();
     }
   }
-  // Keep names close to the shoes or head. Use the side in a crowd.
-  function labelSpot(p,i,me,pinned,guide,carrier,hand,width){
-    const a=p[i],size=typeSize(),hh=size*1.48,radius=width/2;
-    const below=Math.min(a.y+a.h*(me?.13:.114),h-hh-2);
-    const above=a.y-a.h*1.08-size*1.56;
-    function fit(x,y,tight=false){
-      if(y<h*.162||y+hh>h-1||x-radius<2||x+radius>w-2)return;
-      const left=x-radius,right=x+radius;
-      const bottom=y+hh;
-      if(guide&&left<guide.x+guide.r&&right>guide.x-guide.r&&
-        y<guide.y+guide.r&&bottom>guide.y-guide.r)return;
-      if(hand&&left<hand.x+carrier.h*.15&&right>hand.x-carrier.h*.15&&
-        bottom>hand.y-carrier.h*.15&&y<(full&&tight?hand.y+carrier.h*.16:carrier.y))return;
-      for(const b of p){
-        if(b===a)continue;
-        const box=b.caption;
-        if(box&&right>box.left-3&&left<box.right+3&&bottom>box.top-3&&y<box.bottom+3)return;
-        if(left>b.x+.29*b.h||right<b.x-.29*b.h||bottom<b.y-1.08*b.h)continue;
-        if(y<b.y+(tight?-.46:.045)*b.h)return;
-      }
-      return {x,y};
+  // Reserve the marker first. It belongs to the active jersey even while
+  // the player jumps. In tight quarters a down arrow fits just above the hair.
+  function controlBadge(a,head,blocks,size){
+    const width=tagWidth('YOU'),height=size*1.48;
+    const x=a.x,tip=head-1,base=tip-size*.45,y=base-height;
+    const compact=blocks.some(b=>x+width/2>b.left&&x-width/2<b.right&&
+      y-3<b.bottom&&base>b.top);
+    const top=compact?tip-size*.78:base-size*.18;
+    const r=size*(compact?.65:.46);
+    c.beginPath();c.moveTo(x-r,top);c.lineTo(x,tip);c.lineTo(x+r,top);
+    if(compact)c.closePath();
+    c.lineWidth=Math.max(2,unit*2.5);c.strokeStyle=ink;c.fillStyle=gold;c.stroke();c.fill();
+    const marker=compact?{text:'▼',left:x-r,right:x+r,top}:tag(x,y,'YOU',gold,ink);
+    marker.bottom=tip;
+    return marker;
+  }
+  // Search below the feet, keeping each name on its own player and leaving
+  // room to tap neighbouring shirts. Each occupied interval contributes two
+  // possible positions, flush with its left or right edge.
+  function playerLabels(s,p,order,hands,roles,carrier,assignment,screen,free,guide){
+    const size=typeSize(),height=size*1.48,gap=Math.max(3,unit*3.5);
+    const head=i=>(roles[i].y??p[i].y)-p[i].h*1.045-(hands[i].lift||0);
+    const blocks=p.map((a,i)=>({
+      left:a.x-a.h*.195,right:a.x+a.h*.195,top:head(i)+a.h*.063,bottom:head(i)+a.h*.48,
+      inset:a.h*.055
+    }));
+    for(const a of p)blocks.push({left:a.x-a.h*.105,right:a.x+a.h*.105,top:a.y-a.h*.555,bottom:a.y-a.h*.412,inset:a.h*.065});
+    if(guide)blocks.push({left:guide.x-guide.r,right:guide.x+guide.r,top:guide.y-guide.r,bottom:guide.y+guide.r});
+    if(carrier>=0){
+      const hand=hands[carrier],r=p[carrier].h*.145;
+      blocks.push({left:hand.x-r,right:hand.x+r,top:hand.y-r,bottom:hand.y+r});
     }
-    const central=fit(a.x,below)||fit(a.x,above);
-    if(central||!pinned)return central;
-    function beside(tight){
-      const inside=a.x<w*.5?1:-1;
-      for(const level of [0,.47,.83]){
-        for(const side of [inside,-inside]){
-          const x=a.x+side*(radius+a.h*.41),y=a.y-level*a.h-hh*.5;
-          const point=fit(x,y,tight);
-          if(point)return point;
+    const me=p[s.user];
+    me.indicator=controlBadge(me,head(s.user),blocks.concat(toolbar),size);
+    blocks.push(me.indicator);
+    function place(a,width,base){
+      const margin=width/2+gap,ideal=Math.max(margin,Math.min(w-margin,a.x));
+      let best=null,cost=Infinity;
+      const rows=[base,a.y+2,base+height*.48,base+height+gap,base+2*(height+gap)];
+      function search(row,tight){
+        const y=Math.min(h-height-gap,row),dy=Math.abs(y-base);
+        if(dy>=cost)return;
+        const left=[],right=[];
+        for(const b of blocks){
+          if(y+height+gap<=b.top+.01||y>=b.bottom+gap-.01)continue;
+          const pad=tight&&b.inset?margin-b.inset:margin;
+          left.push(b.left-pad);right.push(b.right+pad);
+        }
+        function fit(x){
+          if(x<margin||x>w-margin)return;
+          const penalty=Math.abs(x-a.x)+dy;
+          if(penalty>=cost)return;
+          for(let j=0;j<left.length;j++)if(x>left[j]+.01&&x<right[j]-.01)return;
+          best={x,y};cost=penalty;
+        }
+        fit(ideal);
+        if(cost<.01)return;
+        for(let j=0;j<left.length;j++){fit(left[j]);fit(right[j])}
+      }
+      for(const row of rows)search(row,false);
+      // In a pack, allow a name to touch the edge of a neighbouring
+      // shoulder before sending it under a different player.
+      if(cost>a.h*.54){
+        for(const row of rows)search(row,true);
+        if(cost>a.h*.7){
+          for(const b of blocks)if(b.bottom>=a.y&&b.bottom+gap<base+cost)search(b.bottom+gap,true);
         }
       }
+      return best||{x:ideal,y:Math.min(h-height-gap,base)};
     }
-    const side=beside(false);
-    if(side)return side;
-    if(full){
-      for(const shift of [.29,-.29,.51,-.51]){
-        const x=a.x+shift*a.h;
-        const point=fit(x,below,true)||fit(x,above,true);
-        if(point)return point;
+    const labels=p.map((a,i)=>{
+      const shield=i===assignment,away=i>=s.n;
+      const handler=i===carrier&&i!==s.user&&!shield;
+      const name=s.names[i],width=tagWidth(name,handler,shield);
+      const fill=away?redPlate:i===s.user?gold:i===screen?'#69caff':free(i)&&!handler?mint:white;
+      const y=a.y+a.h*(i===s.user||shield||free(i)||handler||i===screen?.151:.10);
+      return {name,width,y,fill,fg:away?white:ink,shield,handler};
+    });
+    // Start with the near sideline. If a name gets pushed far away, try
+    // giving that player first choice and keep the more compact layout.
+    const fixed=blocks.length;
+    function layout(indices){
+      blocks.length=fixed;
+      const spots=[];
+      let cost=0,worst=0,first=-1;
+      for(const i of indices){
+        const a=p[i],label=labels[i],{width}=label;
+        const {x,y}=spots[i]=place(a,width,label.y);
+        blocks.push({left:x-width/2,right:x+width/2,top:y,bottom:y+height});
+        const distance=Math.hypot(x-a.x,(y-label.y)*.78)/a.h;
+        if(distance>worst){worst=distance;first=i}
+        cost+=distance*distance;
       }
+      return {spots,first,worst,cost};
     }
-    // In a packed lane keep the badge on the wearer's own shoes. Allow
-    // overlap with legs, but never draw the name across a face.
-    for(const raise of [.44,.93,1.36]){
-      const point=fit(a.x,a.y-hh*raise,true);
-      if(point)return point;
+    const indices=order.slice().reverse();
+    let plan=layout(indices);
+    if(plan.worst>.7&&plan.first!==indices[0]){
+      const next=layout([plan.first,...indices.filter(i=>i!==plan.first)]);
+      if(next.worst<plan.worst&&next.cost<plan.cost)plan=next;
     }
-    return fit(a.x,below,true)||fit(a.x,above,true)||beside(true);
+    for(const i of indices){
+      const {name,fill,fg,shield,handler}=labels[i],{x,y}=plan.spots[i];
+      p[i].caption=tag(x,y,name,fill,fg,shield,handler);
+    }
   }
   function markCourt(s,rim){
     if(tipPlay(s)||coinPlay(s)||s.phase==='end'||s.phase==='quarter')return;
@@ -857,8 +920,9 @@ window.createArena = function(canvas,park,targets,choose) {
     const k=s.motion?clamp(s.age/s.motion.duration):0;
     const dip=s.phase==='basket'?Math.sin(Math.PI*clamp(k*4)):0;
     // Line up on opposite sides of the toss, leaving both emblems visible.
-    const court=steps&&coinPlay(s)?s.p.map((_,i)=>({
-      x:i<s.n?.246-(i%3===1?.064:0):.754+(i%3===1?.064:0),y:.19+(i%3)*.31
+    const opening=steps&&coinPlay(s);
+    const court=opening?s.p.map((_,i)=>({
+      x:i<s.n?.255-(i%3===1?.122:0):.745+(i%3===1?.122:0),y:.16+(i%3)*.34
     })):s.p;
     const p=points(court,s.motion,k),scored=s.phase==='basket';
     if(scored)scoringSpace(p,k);
@@ -882,15 +946,12 @@ window.createArena = function(canvas,park,targets,choose) {
     const carrier=carrying?s.owner:steps&&checkPlay(s)&&k<.22?s.checker:-1;
     const aiming=steps&&s.phase==='aim'&&s.red;
     const assignment=aiming?s.owner:!scored&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
-    const canSwitch=s.red&&!s.locked&&(steps?!s.motion&&['play','inbound','checkReady','free'].includes(s.phase):
-      ['play','pass','shot'].includes(s.phase));
-    const canPass=!s.red&&s.user===carrier&&!s.motion&&['play','ready','inbound'].includes(s.phase);
     const open=callOpen(s)&&s.locked&&!s.red&&!s.motion&&s.user!==s.owner&&['ready','play'].includes(s.phase);
     const hands=[],roles=[];
     for(const i of order){
       const {x,y,h:ht}=p[i],me=i===s.user;
       ellipse(x+.056*ht,y+.014*ht,ht*.39,ht*.092,'#23153f60');
-      if(steps&&coinPlay(s))continue;
+      if(opening)continue;
       if(i>=s.n&&i!==carrier&&i!==assignment)continue;
       if(full&&!me&&i!==carrier&&i!==assignment&&i!==screen&&!free(i))continue;
       const handler=i===carrier&&!me;
@@ -926,7 +987,8 @@ window.createArena = function(canvas,park,targets,choose) {
       const id=s.kits?.[i]??ids[i<s.n?i:i-s.n+5];
       hands[i]=drawKid(c,{...p[i],id,number:s.numbers?.[i],t:s.t,reduced,...roles[i]});
     }
-    if(steps&&coinPlay(s)){
+    if(opening){
+      playerLabels(s,p,order,hands,roles,-1,-1,-1,()=>false,null);
       c.fillStyle='#140f434d';c.fillRect(0,0,w,h);
       toss(s,k);return;
     }
@@ -955,33 +1017,7 @@ window.createArena = function(canvas,park,targets,choose) {
       if(s.phase==='shot'&&k>.94||scored&&k<.285)paintRim(c,rim,dip,true);
     }
     if(!steps)paintBall();
-    // The player, their matchup and the ball handler get first choice.
-    const highlight=i=>i===s.outlet||full&&free(i);
-    const priority=i=>i===s.user?0:i===assignment||i===screen?1:i===carrier||highlight(i)?2:i<s.n?3:4;
-    for(const i of order.sort((a,b)=>priority(a)-priority(b))){
-      const a=p[i],me=i===s.user,handler=i===carrier&&!me,away=i>=s.n;
-      if(scored&&!me&&i!==s.owner)continue;
-      const shield=i===assignment,name=me?'YOU':i===screen?'Screen':s.names[i];
-      // In 5v5, keep tappable white names when passing or switching. Elsewhere
-      // show only the players involved in this play or named by the coach.
-      if(full&&!me&&!handler&&!shield&&!free(i)&&i!==screen&&!((canPass||canSwitch)&&!away)&&
-        !jumpers?.includes(i)&&i!==s.motion?.receiver&&i!==s.owner&&
-        !s.message?.includes(name)&&!s.mode?.includes(name))continue;
-      const spot=jumpers?.includes(i)?{x:a.x,y:a.y+a.h*.21}:
-        labelSpot(p,i,me,me||handler||shield||i===screen||highlight(i),guide,p[carrier],hands[carrier],tagWidth(name,handler,shield));
-      if(!spot){
-        // In a very tight pack, keep the shield without text.
-        if(shield){
-          const small=labelSpot(p,i,false,true,guide,p[carrier],hands[carrier],typeSize()*1.4);
-          const x=small?.x??a.x,y=small?small.y+typeSize()*.74:a.y-a.h*1.14;
-          shieldIcon(x,y,typeSize());
-          a.caption={left:x-typeSize()*.7,right:x+typeSize()*.7,top:y-typeSize()*.75,bottom:y+typeSize()*.75};
-        }
-        continue;
-      }
-      const fill=me?gold:away?redPlate:i===screen?blue:free(i)&&!handler?mint:white;
-      a.caption=tag(spot.x,spot.y,name,fill,away?white:ink,shield,handler);
-    }
+    playerLabels(s,p,order,hands,roles,carrier,assignment,screen,free,guide);
     if(steps)paintBall();
     if(s.phase==='loose')looseBall(s);
   }
