@@ -4,12 +4,7 @@ window.createStepPad = function(match, actions) {
   const pad = document.createElement('div');
   pad.id = 'stepPad';
   pad.innerHTML = `
-    <div id="stepDirections" role="group" aria-label="Choose a direction">
-      <div id="stepRole" aria-hidden="true">
-        <svg viewBox="0 0 32 32"><use href="#i-ball"/></svg><span></span>
-      </div>
-      <button id="stepCentre" hidden><span></span></button>
-    </div>
+    <div id="stepDirections" role="group" aria-label="Choose a direction" hidden></div>
     <div id="stepCoach">
       <button id="stepRead" aria-label="Read the tip aloud">
         <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
@@ -23,13 +18,15 @@ window.createStepPad = function(match, actions) {
       </div>
       <div id="stepMessage" aria-live="polite"></div>
     </div>
-    <div id="stepButtons">
+    <div id="stepButtons" role="group" aria-label="Choose an action">
+      <button id="stepDribble" hidden><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
       <button id="stepPass"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
+      <button id="stepCentre" hidden><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
       <button id="stepAction"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
     </div>`;
   match.appendChild(pad);
   const get = id => pad.querySelector('#' + id);
-  const directions = get('stepDirections'), role = get('stepRole').querySelector('span');
+  const directions = get('stepDirections'), buttons=get('stepButtons'), dribble=get('stepDribble');
   const primary = get('stepAction'), secondary = get('stepPass'), centre = get('stepCentre');
   const mode = get('stepMode'), message = get('stepMessage');
   const clock = get('stepShotClock'), number = clock.querySelector('b');
@@ -39,7 +36,11 @@ window.createStepPad = function(match, actions) {
   const line = d => '<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>';
   const coin = '<circle cx="22" cy="16" r="14" fill="#ffce36" stroke="currentColor" stroke-width="2.5"/><circle cx="22" cy="16" r="10.6" fill="none" stroke="#b76905" stroke-width="1.2"/>';
   const art = {
-    shoot: line('M4 17 9 12M5 26 10 21M10 30 16 25') + ball,
+    dribble: '<path d="M4 4L18 1.6Q23 1 27 3L36 7Q38 10 34 10L23 7L16 9L21 12Q22 15 18 15L8 10L4 11Z" fill="white" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>'+
+      '<use href="#i-ball" x="22" y="10" width="19" height="19"/>'+line('M14 19V23M7 15V20M19 30H42'),
+    shoot: '<use href="#i-ball" x="3" y="1" width="21" height="21"/>'+
+      '<path d="M22 15H39L36 30H26Z" fill="white" stroke="currentColor" stroke-width="2.3"/>'+
+      line('M19 15H42M27 9H38V3')+'<path d="M24 16L36 27M38 16L26 27" stroke="currentColor" stroke-width="1.8"/>',
     pass: line('M4 10H12M7 16H10M2 22H12') + '<use href="#i-ball" x="14" y="1.5" width="29" height="29"/>',
     guard: '<path d="M22 1 36 6V15Q36 24 22 31Q8 24 8 15V6Z" fill="#2e6be5" stroke="currentColor" stroke-width="2.5"/><path d="M12 9 22 5V26Q12 20 12 15Z" fill="#73e9ff"/>',
     call: `<g stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
@@ -59,6 +60,12 @@ window.createStepPad = function(match, actions) {
       '<use href="#i-ball" x="0" y="9" width="14" height="14"/>',
     check: line('M2 9H17M8 3L2 9L8 15M2 23H17M11 17L17 23L11 29') +
       '<use href="#i-ball" x="20" y="5" width="23" height="23"/>',
+    stop: '<path d="M16 2H28L36 10V22L28 30H16L8 22V10Z" fill="#ff584c" stroke="currentColor" stroke-width="3"/>'+line('M16 16H28'),
+    stay: '<g fill="#fff" stroke="currentColor" stroke-width="2.8"><rect x="9" y="2" width="10" height="19" rx="5"/><rect x="25" y="2" width="10" height="19" rx="5"/></g>'+line('M13 26V28M30 26V28M6 31H38'),
+    deny: '<use href="#i-ball" x="10" width="24" height="24" y="4"/><circle cx="22" cy="16" r="14.4" fill="none" stroke="currentColor" stroke-width="3"/>'+line('M12 6L32 26'),
+    help: '<path d="M22 1L36 6V15Q36 24 22 31Q8 24 8 15V6Z" fill="#f7feff" stroke="currentColor" stroke-width="2.5"/>'+line('M16 15H28M22 9V21'),
+    close: line('M3 15H14M8 9L14 15L8 21M41 15H30M36 9L30 15L36 21')+
+      '<path d="M22 4L30 7V16Q30 24 22 28Q14 24 14 16V7Z" fill="#4480ff" stroke="currentColor" stroke-width="2.5"/>',
     heads: coin + '<use href="#i-star" x="14" y="8" width="16" height="16"/>',
     tails: coin + '<use href="#i-ball" x="14" y="8" width="16" height="16"/>',
     first: coin + line('M18 13L23 10V22'),
@@ -70,7 +77,7 @@ window.createStepPad = function(match, actions) {
     start: '<use href="#i-play" x="7" width="30" height="30"/>',
     wait: '<use href="#i-pause" x="7" width="30" height="30"/>'
   };
-  const symbols = {throw:'inbound',free:'shoot',tip:'jump',play:'start',go:'start',hold:'wait',help:'guard'};
+  const symbols = {throw:'inbound',free:'shoot',tip:'jump',play:'start',go:'start',hold:'wait',steal:'call'};
   let lastButton, release;
   function bind(button, run) {
     button.addEventListener('click', () => {
@@ -86,6 +93,7 @@ window.createStepPad = function(match, actions) {
   bind(primary, () => actions.primary());
   bind(secondary, () => actions.secondary());
   bind(centre, () => actions.centre());
+  bind(dribble, () => actions.dribble());
   get('stepRead').addEventListener('click', () => actions.read());
   const arrows = [];
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -113,7 +121,7 @@ window.createStepPad = function(match, actions) {
   }
   function command(button, name, enabled, hint) {
     if (button.hidden !== !name) button.hidden = !name;
-    if (!name) return;
+    if (!name) {button.disabled=true;button.classList.remove('suggested');return}
     if (button.dataset.command !== name) {
       button.dataset.command = name;
       const word = name.toLowerCase().split(/[^a-z]+/)[0];
@@ -124,22 +132,25 @@ window.createStepPad = function(match, actions) {
     update(button, name, enabled, hint);
   }
   function show(s, choices) {
-    const { primaryHint, secondaryHint, move, hint, enabled = true } = choices;
-    command(primary, choices.primary, enabled, primaryHint);
-    command(secondary, choices.secondary, enabled, secondaryHint);
-    if (centre.hidden !== !choices.centre) {
-      centre.hidden = !choices.centre;
-      get('stepRole').hidden = !centre.hidden;
+    const { primaryHint, secondaryHint, move, hint, enabled = true, simple } = choices;
+    if(directions.hidden!==!!simple)directions.hidden=!!simple;
+    // Hold the action layout still while a pass, shot or rebound plays out.
+    if(!s.motion||!buttons.dataset.count){
+      command(dribble,choices.dribble,enabled,choices.dribbleHint);
+      command(primary, choices.primary, enabled, primaryHint);
+      command(secondary, choices.secondary, enabled, secondaryHint);
+      command(centre, choices.centre, enabled, choices.centreHint);
+      const count=[choices.dribble,choices.primary,choices.secondary,choices.centre].filter(Boolean).length;
+      if(+buttons.dataset.count!==count)buttons.dataset.count=count;
+    }else{
+      for(const key of [dribble,primary,secondary,centre]){
+        if(!key.disabled){key.disabled=true;key.classList.remove('suggested')}
+      }
     }
-    if (choices.centre) {
-      text(centre.firstElementChild, choices.centre);
-      update(centre, choices.centre, enabled, choices.centreHint);
-    }
-    text(role, move || 'Coach');
     for (const {button,dx,dy,name} of arrows) {
       const warning = !!choices.backcourt?.(dx,dy);
       button.classList.toggle('warning',warning);
-      update(button, (move || 'Move')+' '+name+(warning?', backcourt':''), enabled && move, hint && hint[0] === dx && hint[1] === dy);
+      update(button, (move || 'Move')+' '+name+(warning?', backcourt':''), !simple && enabled && move, hint && hint[0] === dx && hint[1] === dy);
     }
     text(mode, s.mode || 'Coach');
     text(message, s.message || '');

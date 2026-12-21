@@ -6,9 +6,30 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
   const storage=(n,id,steps=false,short=false)=>steps?'hoop-steps-v1-'+n+'-'+id+(short?'-short':''):id>=0?'hoop-solo-v1-'+n+'-'+id:'hoop-live-v1-'+n;
   const preference=n=>'hoop-choice-v2-'+n;
   const memory={},lastPlayer={},keys=new Set();
+  const advancedKey='hoop-advanced-v1';
+  let advanced=false;
+  try{advanced=localStorage.getItem(advancedKey)==='1'}catch{}
+  function arrowSwitch(id){
+    return '<button class="arrowSwitch" role="switch" id="'+id+'" aria-checked="'+advanced+'">Advanced arrows<span aria-hidden="true"></span></button>';
+  }
+  function switchArrows(id){
+    button(id,()=>{
+      advanced=!advanced;
+      try{localStorage.setItem(advancedKey,advanced?'1':'0')}catch{}
+      $(id).setAttribute('aria-checked',String(advanced));
+      if($('moveTip'))$('moveTip').textContent=moveTip();
+      if(s?.steps){
+        game.setAdvanced(advanced);
+        data('advanced',+advanced);
+        view.resize(s);draw();save();
+      }
+    });
+  }
+  const moveTip=()=>advanced?'Choose a direction for each step.':'Pick an action. Your player moves for you.';
   const roster=[['Kai',7,0],['Maya',4,1],['Leo',11,2],['Zoe',5,5],['Ben',6,6]];
   const pad=createLivePad(match,{down,up,cancel,pass:()=>pass(),read:()=>$('read').click()});
   const stepPad=createStepPad(match,{move:(x,y)=>decide('move',x,y),read:()=>$('read').click(),
+    dribble:()=>decide('dribble'),
     primary:()=>decide('primary'),secondary:()=>decide('secondary'),centre:()=>decide('centre')});
   const bookLabel=$('playbook').lastChild;
   let s,game,raf,last,pressed,checkpoint,lastTip,lastTalk,slowUntil,recorded;
@@ -54,6 +75,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     if(!s)return;
     reset();save();cancelAnimationFrame(raf);s=null;game=null;
     match.classList.remove('live','duel','stepping');
+    delete match.dataset.advanced;
     bookLabel.textContent='Playbook';
     for(const k of ['step','owner','user','x','y','red','green','guard','clear','bounces','pivot','locked','assignment','busy','front'])delete match.dataset[k];
     $('banner').hidden=true;
@@ -69,7 +91,9 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       '<div class="pickStyle">'+
         '<button id="stepModePick" aria-pressed="'+steps+'">Step by step</button>'+
         '<button id="freeModePick" aria-pressed="'+!steps+'">Free play</button></div>'+
-      '<p class="pickTip">'+n+'v'+n+(n===3?' half court':' full court')+' · '+(steps?'Tap the arrows below the court to move.':'Use the stick to move. Two dribbles per catch.')+'</p>'+
+      (steps?'<div class="moveOptions"><div><strong>'+n+'v'+n+(n===3?' half court':' full court')+'</strong><span id="moveTip">'+moveTip()+'</span></div>'+
+        arrowSwitch('advancedPick')+'</div>':
+        '<p class="pickTip">'+n+'v'+n+(n===3?' half court':' full court')+' · Use the stick to move. Two dribbles per catch.</p>')+
       '<div class="roster size'+n+'">'+cards+'</div>'+
       (steps?'<div class="pickClock" role="group" aria-label="Game length">'+
         '<button id="regulation" aria-pressed="'+!short+'">Full · '+(n===5?'4 × 10 min':'10 min')+'</button>'+
@@ -78,6 +102,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       btn('teamMode',saved(n,{id:-1})?'Resume team game':'Free play · Control the whole team'),s&&s.phase!=='end'?resume:home);
     button('stepModePick',()=>pick(n,true));button('freeModePick',()=>pick(n,false));
     if(steps){
+      switchArrows('advancedPick');
       button('regulation',()=>pick(n,true,false));button('shortGame',()=>pick(n,true,true));
     }
     list.forEach(([name,num,id],i)=>{
@@ -86,7 +111,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       button('player'+i,()=>launch(n,i,steps,steps&&short));
     });
     button('teamMode',()=>launch(n,-1));
-    speak(steps?'Pick a player. Tap one arrow at a time.':'Pick your player on White. Run into space and call for the ball!');
+    speak(steps?'Pick a player. '+moveTip():'Pick your player on White. Run into space and call for the ball!');
   }
   function start(n,steps){
     const slot=choice(n,steps);
@@ -105,6 +130,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     game=steps?createStepGame(n,id,previous,name=>sfx.play(name),null,short):
       createPossession(n,previous,name=>sfx.play(name),null,id);
     s=game.state;recorded=s.learned.length;
+    if(steps){game.setAdvanced(advanced);data('advanced',+advanced)}
     reset();last=performance.now();slowUntil=0;lastTalk=last-6000;lastTip='';
     $('goal').textContent=n+'v'+n+'  ·  '+(s.locked?roster[id][0]+' #'+roster[id][1]:'First to '+s.goal);
     data('locked',+!!s.locked);
@@ -253,9 +279,10 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     const n=s.n;
     dialog('Time out',para(n+'v'+n+' · White '+s.us+' · Red '+s.them)+stats()+
       (s.steps?'<p class="fine">'+(s.short?'Practice · ':'')+game.period()+' · '+game.clockLabel()+' · Fouls '+s.teamFouls.join(' – ')+
-        (s.full?' · Next arrow '+(s.ap===null?'?':s.ap?'Red':'White'):'')+'</p>':
+        (s.full?' · Next turn '+(s.ap===null?'?':s.ap?'Red':'White'):'')+'</p>':
         '<p class="fine">House rules · First to '+s.goal+' · '+(s.full?'Attack right.':'Scorers restart outside the arc.')+'</p>')+
-      btn('resume',icon('play')+' Resume'+(s.locked?' as '+s.names[s.user]:''),'primary')+
+      row(btn('resume',icon('play')+' Resume'+(s.locked?' as '+s.names[s.user]:''),'primary')+
+        (s.steps?arrowSwitch('advancedToggle'):''))+
       row(btn('pickPlayer','Pick a player')+btn('howLive','Controls')+btn('guardDrill','Defence drill'))+
       (s.steps?row(btn('rules','Rules')+btn('stepPlays','Playbook')+btn('guided','Guided')):btn('guided','Guided game'))+
       row(btn('menu','Home')+btn('restart','Restart')),resume);
@@ -270,6 +297,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       stop();practice(n,drill.id,()=>start(n));
     });
     if(s.steps){
+      switchArrows('advancedToggle');
       button('rules',()=>showRulebook(ui,n,()=>{hideDialog();pause()}));
       button('stepPlays',plays);
     }
@@ -278,8 +306,9 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     const back=()=>{hideDialog();pause()};
     if(s.steps){
       dialog('Step by step',
-        para('<b>Tap an arrow below the court.</b> Everyone moves once. Orange warns of backcourt.')+
-        para('<b>With the ball</b> · Tap a white shirt to pass or Shoot to try a basket. Keep dribbling until you tap Stop.')+
+        para(advanced?'<b>Advanced arrows</b> let you choose where to move. Orange warns of backcourt. Tap Stop to end your dribble.':
+          '<b>Choose one action.</b> The star shows a good choice. Tap Dribble to go around Red. Everyone moves once, then waits for you.')+
+        para('<b>Pass</b> to the teammate in the green ring or tap a white shirt. Tap Shoot when you’re close.')+
         para('<b>Call</b> asks for a pass to you. Green means call now. Cut to get open or Stay to give a teammate room.')+
         para('<b>Blocked?</b> Pass to the green ring or dribble past the blue ring. Your teammate stands still to slow Red down.')+
         para('<b>Guard</b> the player with the shield. Tap Hint to see where to stand. Deny blocks a pass. Help stops a drive. Close puts your hands up. Steal risks a foul.')+
@@ -306,6 +335,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       if(code==='Escape')pause();
       else if(code==='KeyH')hint();
       else if(code==='Space'||code==='KeyX')decide(code==='KeyX'||!game.choices().primary?'secondary':'primary');
+      else if(!advanced){if(game.choices().dribble)decide('dribble')}
       else decide('move',/Right|KeyD/.test(code)?1:/Left|KeyA/.test(code)?-1:0,
         /Down|KeyS/.test(code)?1:/Up|KeyW/.test(code)?-1:0);
       return;

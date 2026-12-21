@@ -1,27 +1,31 @@
-/* The court and pad share --deck so a player at the near baseline stays visible. */
+/* A child can play from the action strip alone. The optional direction pad
+   occupies its own column and only ever contains movement keys. */
 #stepPad,.duel.live.stepping #livePad{display:none}
 .duel.live.stepping{
   --chin:env(safe-area-inset-bottom,0px);
-  --deck:calc(clamp(175px,24%,288px) + var(--chin));
+  --deck:calc(clamp(135px,19.6%,225px) + var(--chin));
 }
+.duel.live.stepping[data-advanced="1"]{--deck:calc(clamp(168px,24%,285px) + var(--chin))}
 .duel.live.stepping #stepPad{
-  --key:min(18.7vh,16vw,212px);
   --edge:max(2.25vw,env(safe-area-inset-left),env(safe-area-inset-right));
   --gap:clamp(3px,.5vmin,7px);
   position:absolute;inset:auto 0 0;height:var(--deck);
   display:grid;align-items:center;justify-items:center;
-  grid-template-columns:clamp(146px,min(30vh,23vw),334px) minmax(0,1fr) min(32vw,42vh,474px);
+  grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);
   gap:2.4vw;padding:1.1vh var(--edge) calc(1.3vh + var(--chin));
   border-top:clamp(3px,.57vmin,6px) solid var(--ink);box-shadow:inset 0 .22rem #5157a1;
   background:radial-gradient(ellipse at 11% 46%,#343c9477,transparent 28%),
     repeating-linear-gradient(124deg,#ffffff05 0 3px,transparent 3px 12px),
     linear-gradient(#2a3075,#151544 55%,#10133b);
 }
+.duel.live.stepping[data-advanced="1"] #stepPad{
+  grid-template-columns:clamp(151px,min(29vh,21vw),317px) minmax(0,1fr) 39vw;
+  gap:1.75vw;
+}
 #stepPad button{position:relative;touch-action:manipulation}
 #stepPad button *{pointer-events:none}
 #stepPad button:focus-visible{outline:3px solid #fff;outline-offset:2px;z-index:2}
 
-/* A separate raised key for each direction, with the current move in the middle. */
 #stepDirections{
   width:100%;height:100%;min-height:0;display:grid;
   grid-template:repeat(3,minmax(0,1fr)) / repeat(3,minmax(0,1fr));gap:var(--gap);
@@ -36,35 +40,27 @@
   color:var(--ink);background:linear-gradient(#ffcf74,#ffaa29 48%,#ff831e);
   box-shadow:inset 0 .12em #fff3a6,inset 0 -.21em #bc4e0f,0 0 0 2px #0b1038,0 .13em #0b1038;
 }
-#stepRole{
-  grid-area:2 / 2;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  line-height:1;color:var(--yellow);gap:3%;container-type:inline-size;
+#stepDirections::before{
+  content:"";grid-area:2/2;align-self:center;justify-self:center;
+  width:32%;aspect-ratio:1;border-radius:50%;background:#121644;box-shadow:inset 0 3px #090d34,0 2px #505ba4;
 }
-#stepRole svg{width:58%;height:53%;filter:drop-shadow(0 2px #091133)}
-#stepRole span{font:clamp(12px,24cqw,24px)/1 Lilita,sans-serif;white-space:nowrap}
-#stepDirections #stepCentre{
-  grid-area:2 / 2;color:#151544;container-type:inline-size;
-  background:linear-gradient(#fff,#ccd9ff);padding-bottom:.11em;
-  box-shadow:inset 0 -.22em #8aa1f4,0 0 0 2px #0b1038,0 .13em #0b1038;
-}
-#stepCentre span{font:clamp(16px,36cqw,33px)/1 Bangers,Impact,sans-serif;letter-spacing:.03em}
 
 /* The shot clock lives next to the current instruction. The main clock is in the score strip. */
 #stepCoach{
   display:grid;align-items:center;grid-template-columns:auto 1fr auto;
-  column-gap:.64em;row-gap:.32em;width:100%;min-height:min(16.5vh,190px);
-  align-content:center;font-size:clamp(15px,2.58vmin,30px);line-height:1.19;
+  column-gap:.64em;row-gap:.32em;width:100%;min-height:min(15.6vh,182px);
+  align-content:center;font-size:clamp(15px,2.43vmin,30px);line-height:1.19;
   padding:.57em .86em .69em .68em;border:.19em solid var(--ink);border-radius:1.28em;
   background:linear-gradient(160deg,#303884,#181949 90%);box-shadow:inset 0 .13em #6970ca,0 .16em #0d0f31;
 }
 #stepRead{
-  min-width:44px;min-height:44px;width:2.5em;height:2.5em;grid-row:1/3;
+  min-width:44px;min-height:44px;width:2.5em;height:2.5em;grid-row:1;
   background:linear-gradient(#5266cd,#2d398c);border-radius:50%;border:.145em solid #10133e;
   box-shadow:inset 0 .1em #8493e9,0 .1em #0e113c;
 }
 #stepRead .icon{width:64%;height:64%}
 #stepMode{font:1.2em/1.09 Lilita,sans-serif;letter-spacing:.012em;color:#80f4ff;text-wrap:balance}
-#stepMessage{grid-column:2/-1;text-wrap:pretty}
+#stepMessage{grid-column:1/-1;text-wrap:pretty}
 #stepShotClock{
   display:flex;align-items:center;gap:.28em;justify-self:end;
   color:#fff7c1;background:#0d1135;border-radius:.75em;
@@ -76,32 +72,37 @@
 #stepShotClock.hurry{border-color:#ff9688;background:#af213e;color:white}
 #stepShotClock.hurry b{color:white}
 
-/* The gold primary action stays on the right. A single action gets a wider target. */
-#stepButtons{display:flex;align-items:center;justify-content:center;gap:1.7vw;width:100%}
+/* Equal-sized action buttons with a steady position for Pass and Shoot. */
+#stepButtons{
+  display:flex;align-items:stretch;justify-content:center;width:100%;height:min(100%,16vh,185px);
+  gap:clamp(9px,1.15vw,20px);min-height:0;
+}
 #stepButtons button{
-  color:var(--ink);flex-direction:column;flex:none;gap:.055em;padding:0 0 .2em;
-  width:var(--key);height:var(--key);border-radius:50%;border:.12em solid var(--ink);
-  font:calc(var(--key)*.227)/1 Bangers,Impact,sans-serif;letter-spacing:.035em;
+  color:var(--ink);flex:1 1 0;min-width:0;flex-direction:column;
+  border-radius:.7em;border:.105em solid #0a1033;padding:.09em .1em .21em;gap:.03em;
+  font:clamp(24px,min(4.7vh,3.5vw),56px)/1 Bangers,Impact,sans-serif;letter-spacing:.042em;
   text-shadow:0 .046em #ffffff85;white-space:nowrap;
   background:linear-gradient(var(--glint),var(--tone) 39%,var(--shade) 90%);
   box-shadow:inset 0 .098em #ffffff9c,inset 0 -.19em var(--bevel),0 .107em #0d0c32,0 .17em .3em #07092377;
 }
-#stepButtons svg{height:1.12em;width:1.45em;filter:drop-shadow(0 .045em #ffffff88)}
-#stepButtons button.wide span{font-size:.76em;letter-spacing:.015em}
+#stepButtons svg{height:1.32em;max-height:51%;width:1.89em;filter:drop-shadow(0 .065em #ffffff95)}
+#stepButtons button.wide span{font-size:.79em;letter-spacing:.02em}
+#stepButtons #stepDribble span{font-size:.94em}
+#stepDribble,#stepCentre{--glint:#faf5ff;--tone:#c9baff;--shade:#9983ff;--bevel:#6b50d2}
+#stepPass{--glint:#98fffa;--tone:#3ae7ed;--shade:#00add7;--bevel:#1374ae}
 #stepAction{--glint:#fff994;--tone:#ffdf31;--shade:#ffad1a;--bevel:#ed7019}
-#stepButtons #stepPass{
-  --glint:#98fffa;--tone:#3ae7ed;--shade:#00add7;--bevel:#1374ae;
-  width:calc(var(--key)*.875);height:calc(var(--key)*.875);font-size:calc(var(--key)*.203);
+#stepButtons [data-command="Wait"],#stepButtons [data-command="Stop"]{order:-1}
+#stepButtons[data-count="1"] button{
+  flex-direction:row;gap:.2em;width:100%;height:86%;align-self:center;
 }
-#stepButtons:has([hidden]) button{
-  width:92%;height:calc(var(--key)*.75);margin:0;border-radius:.84em;
-  flex-direction:row;gap:.15em;
-}
+#stepButtons[data-count="1"] svg{height:1.45em}
+[data-advanced="1"] #stepButtons button{font-size:clamp(21px,min(4.25vh,2.94vw),44px)}
+[data-advanced="1"] #stepCoach{font-size:clamp(15px,2.31vmin,26px);padding:.51em .62em .6em;column-gap:.4em}
 #stepPad button:disabled{filter:saturate(.48) brightness(.73)}
 #stepPad button:active:not(:disabled),#stepPad button.chosen{
   transform:translateY(.1em);filter:brightness(1.18);
 }
-#stepDirections button.chosen,#stepDirections button.suggested,#stepDirections #stepCentre:is(.chosen,.suggested){
+#stepDirections button.chosen,#stepDirections button.suggested{
   color:#0e254d;background:linear-gradient(#aeffdc,#47f6c5 50%,#14d995);
   box-shadow:inset 0 -.18em #0ba484,0 0 0 2px white,0 0 .54em #77fff5;
 }
@@ -111,45 +112,91 @@
   outline:3px solid white;outline-offset:1px;
 }
 #stepPad button.suggested:after{
-  content:"";position:absolute;top:0;right:0;
+  content:"";position:absolute;top:.07em;right:.09em;
   width:.83em;aspect-ratio:1;background:#fff095;
   clip-path:polygon(50% 0,64% 32%,100% 38%,74% 63%,81% 100%,50% 82%,19% 100%,26% 63%,0 38%,36% 32%);
 }
 
-@media (max-aspect-ratio:7/5){
-  #stepCoach{font-size:clamp(15px,2.4vmin,28px);padding:.6em .8em .69em;column-gap:.55em}
-  #stepRead{grid-row:1}
-  #stepMessage{grid-column:1/-1}
+#stepButtons button.suggested:before{
+  content:"";position:absolute;right:.13em;top:.12em;
+  width:.95em;aspect-ratio:1;background:#17234c;border-radius:50%;box-shadow:0 .05em .07em #14625382;
 }
-@media (max-aspect-ratio:11/10){
-  .duel.live.stepping{--deck:calc(clamp(177px,21%,286px) + var(--chin))}
-  .duel.live.stepping #stepPad{
-    --key:min(17.6vh,23vw,226px);gap:1.85vw;
-    grid-template-columns:clamp(146px,min(27vw,24vh),318px) minmax(0,1fr) 24vw;
-  }
-  #stepButtons{flex-direction:column;gap:1vh}
-  #stepButtons button,#stepButtons #stepPass,#stepButtons:has([hidden]) button{
-    flex-direction:row;gap:.14em;padding:.06em .2em .16em;
-    font-size:calc(var(--key)*.184);width:100%;height:calc(var(--key)*.47);border-radius:.69em;
-  }
-  #stepButtons svg{width:1.13em;height:.91em}
-  #stepCoach{font-size:clamp(15px,2.38vw,28px);padding:.65em .73em .75em;column-gap:.48em}
+#stepButtons button.suggested:after{top:.195em;right:.226em;width:.76em;background:#ffe345}
+#stepDirections button.suggested:after{top:0;right:0}
+#stepPad button:disabled{cursor:default}
+.moveOptions{
+  width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:.4em;
 }
-@media (max-width:840px),(max-aspect-ratio:5/4){
+.moveOptions strong{display:block;color:#7af3ff;text-transform:uppercase;font:1.05em Lilita,sans-serif}
+#moveTip{font-size:.91em}
+.arrowSwitch{
+  min-height:44px;flex:0 0 auto;color:#f7f9ff;border:2px solid #6876c9;border-radius:.86em;
+  background:#12184e;font:clamp(15px,2.25vmin,24px)/1.04 Lilita,sans-serif;
+  padding:.52em .65em;gap:.6em;
+}
+.arrowSwitch span{
+  display:block;flex:none;border-radius:2em;padding:3px;width:2.25em;background:#5a6298;
+  box-shadow:inset 0 .11em .16em #080c3c66;
+}
+.arrowSwitch span:before{display:block;content:"";width:1em;height:1em;background:#fff;border-radius:50%;box-shadow:0 2px 2px #0004}
+.arrowSwitch[aria-checked=true]{color:#9effd5;border-color:#6fecc1}
+.arrowSwitch[aria-checked=true] span{background:#16c78c}
+.arrowSwitch[aria-checked=true] span:before{margin-left:auto}
+#card .row #resume.primary{font-size:1.35rem}
+@media(max-height:700px){
+  #card:has(.moveOptions) .jersey canvas{max-height:24vh}
+  #card:has(.moveOptions){gap:.47rem}
+}
+@media(max-width:850px),(max-aspect-ratio:5/4){
   #stepShotClock span{display:none}
 }
-@media (max-height:595px) and (orientation:landscape){
-  .duel.live.stepping{--deck:calc(158px + var(--chin))}
-  .duel.live.stepping #stepPad{--key:min(21vh,16vw);gap:1.45vw;grid-template-columns:max(148px,21vw) minmax(0,1fr) 33vw}
-  #stepCoach{font-size:clamp(13px,3.1vh,17px);padding:.42em .64em .52em;column-gap:.5em}
-}
-@media (max-width:610px) and (orientation:portrait){
-  .duel.live.stepping{--deck:calc(257px + var(--chin))}
-  .duel.live.stepping #stepPad{--key:max(104px,24vw);grid-template-columns:max(150px,42vw) 1fr;grid-template-rows:auto 146px;gap:5px 3vw;padding-block:4px calc(8px + var(--chin))}
-  #stepCoach{grid-column:1/-1;grid-row:1;min-height:0;font-size:14px;padding:.33em .55em .39em;gap:.21em .5em}
+@media(min-aspect-ratio:8/5){
   #stepRead{grid-row:1/3}
   #stepMessage{grid-column:2/-1}
-  #stepButtons button,#stepButtons #stepPass,#stepButtons:has([hidden]) button{height:57px;font-size:clamp(22px,5.6vw,30px)}
+}
+@media(max-aspect-ratio:11/10){
+  .duel.live.stepping{--deck:calc(clamp(184px,21%,290px) + var(--chin))}
+  .duel.live.stepping:not([data-advanced="1"]) #stepPad{
+    grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);gap:1vh;
+    padding-block:.85vh calc(1.35vh + var(--chin));
+  }
+  .stepping:not([data-advanced="1"]) #stepCoach{
+    min-height:0;font-size:clamp(15px,2.55vw,31px);padding:.4em .74em .45em;
+    grid-template-columns:auto minmax(0,1fr) auto;row-gap:.2em;
+  }
+  .stepping:not([data-advanced="1"]) #stepRead{grid-row:1/3}
+  .stepping:not([data-advanced="1"]) #stepMessage{grid-column:2/-1}
+  .stepping:not([data-advanced="1"]) #stepButtons{height:100%;gap:2vw}
+  .stepping:not([data-advanced="1"]) #stepButtons button{font-size:clamp(22px,4.35vw,52px)}
+  .duel.live.stepping[data-advanced="1"] #stepPad{
+    grid-template-columns:clamp(150px,min(26vw,24vh),315px) minmax(0,1fr) 25vw;
+  }
+  .stepping[data-advanced="1"] #stepButtons{height:100%;flex-direction:column;gap:1vh}
+  .stepping[data-advanced="1"] #stepButtons button{
+    font-size:clamp(20px,3.9vw,44px);flex-direction:row;gap:.13em;max-height:55%;width:100%;
+  }
+  .stepping[data-advanced="1"] #stepButtons svg{width:1.21em;height:.94em;max-height:76%}
+}
+@media(max-height:595px) and (orientation:landscape){
+  .duel.live.stepping #stepPad{gap:1.3vw;--edge:1.6vw}
+  .duel.live.stepping #stepCoach{min-height:0;font-size:clamp(13px,3vh,17px);padding:.42em .6em .52em;column-gap:.42em}
+  #stepButtons{height:100%;max-height:111px}
+  [data-advanced="1"] #stepButtons button{font-size:clamp(16px,2.95vw,25px)}
+  [data-advanced="1"] #stepRead{grid-row:1}
+  [data-advanced="1"] #stepMessage{grid-column:1/-1}
+}
+@media(max-width:650px){
+  .moveOptions{font-size:14px}
+  .arrowSwitch{font-size:14px;max-width:41%;padding:.38em}
+  #stepButtons button.wide span{font-size:.71em}
+}
+@media(max-width:610px) and (orientation:portrait){
+  .duel.live.stepping:not([data-advanced="1"]){--deck:calc(190px + var(--chin))}
+  .duel.live.stepping[data-advanced="1"]{--deck:calc(269px + var(--chin))}
+  .duel.live.stepping[data-advanced="1"] #stepPad{grid-template-columns:max(150px,42vw) 1fr;grid-template-rows:auto 154px;gap:6px 3vw;padding-block:5px calc(8px + var(--chin))}
+  .stepping[data-advanced="1"] #stepCoach{grid-column:1/-1;grid-row:1;min-height:0;font-size:14px;padding:.33em .55em .39em;gap:.21em .5em}
+  .stepping[data-advanced="1"] #stepRead{grid-row:1/3}
+  .stepping[data-advanced="1"] #stepMessage{grid-column:2/-1}
 }
 @media (max-width:470px){
   .stepping #matchTools #playbook{font-size:0;width:45px;padding:0}

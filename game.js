@@ -76,7 +76,7 @@
   function showHelp(back){
     const tip=(i,text)=>'<div class="tip">'+icon(i)+'<div>'+text+'</div></div>';
     dialog('How to play',
-      tip('ball','<b>Step by step.</b> Move with the arrows below the court. Tap Shoot once. The clocks wait for you.')+
+      tip('ball','<b>Step by step.</b> Choose an action like Dribble or Pass. The star shows a good choice. The clocks wait for you.')+
       tip('play','<b>Pass to a white shirt.</b> A green ring means open. Tap Cut to get free. Tap Call to ask for the ball.')+
       tip('star','<b>Play drills.</b> Follow the coach to earn stars. Find Shootaround and Team streak in Badges.')+
       tip('ball','<b>Free play and drills.</b> Hold Shoot and let go in green. Or tap twice. Free play gives you two dribbles per catch.')+
