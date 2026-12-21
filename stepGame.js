@@ -118,7 +118,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
   function say(mode,message){s.mode=mode;s.message=message}
   function clearHint(){s.hintKid=-1;s.suggestion=null;s.guardGuide=null;s.showLane=false}
   function rest(phase,mode,message){
-    // Keep the hands up while the child thinks. The reach bonus ends with the move.
+    // Keep the arms wide while the child thinks. The reach bonus ends with the move.
     s.guardHeld=phase==='play'&&s.red&&['play','pass'].includes(s.phase)&&
       ['Guard','Help','Deny','Close'].includes(s.cover);
     s.phase=phase;s.motion=null;s.age=0;s.banner='';s.v=all.map(zero);
@@ -561,9 +561,9 @@ window.createStepGame=function(n,id,saved,play,random,short){
     if(trailing()&&job==='Protect')
       return cue('centre','Get back','Tap Protect. Get to the hoop before Red.');
     if(job==='Close'&&dist(p[id],matchup())>1.2)
-      return cue('centre','Close out','Tap Close. Keep '+name+' in front. Hands up!');
+      return cue('centre','Close out','Tap Close. Arms wide. Keep '+name+' in front.');
     if(s.assignment===s.owner)
-      return cue('primary','Guard '+name,'Tap Guard to stop the drive. Reaching can be a foul.');
+      return cue('primary','Guard '+name,'Tap Guard. Arms wide for a drive, hands up for a shot!');
     if(s.cutter===s.assignment||dist(p[id],rim())>dist(p[s.assignment],rim())+.85)
       return cue('secondary','Watch the cut','Tap Match up. Get back between '+name+' and the hoop.');
     if(dist(p[id],matchup())>3.4)
@@ -1115,7 +1115,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
       return;
     }
     if(s.clearing&&beyond(a)){
-      s.clearing=false;ready('Cleared!',s.red?'Red can shoot now. Hands up!':'Now attack the basket.');return;
+      s.clearing=false;ready('Cleared!',s.red?'Red can shoot now. Keep your arms wide.':'Now attack the basket.');return;
     }
     if(m.reason){ready(...m.reason);return}
     if(m.cutOff===id)
@@ -1141,7 +1141,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
       if(s.cover==='Protect'&&dist(p[id],protectSpot())<1.1)
         return ready('Ready to help','You’re near the drive. Keep watching '+name+'.');
       if(s.assignment===s.owner&&pressure().i===id&&pressure().level>.36&&dist(p[id],rim())<dist(a,rim())+.1)
-        return ready('In front!','You slowed '+name+' down. Keep your hands high.');
+        return ready('In front!','You slowed '+name+' down. Keep your arms wide.');
     }
     if(s.heldClose>=2){
       ready('Closely guarded',Math.ceil(5-s.heldClose)+' seconds left. '+(s.pickedUp?'Pass or shoot!':'Dribble, pass or shoot!'));
@@ -1420,7 +1420,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
       newBall(i,boxed?'Great box out!':challenged?'Good stop!':'Defensive rebound');
       if(boxed)s.message='You kept Red out. '+(i===id?'You':s.names[i])+' got the ball! '+
         (s.clearing?'Clear the arc.':'Go '+arrow()+'!');
-      if(challenged)s.message='Hands up! '+(i===id?'You':s.names[i])+' got the rebound. '+
+      if(challenged)s.message='Good stop! '+(i===id?'You':s.names[i])+' got the rebound. '+
         (s.clearing?'Clear the arc.':'Go '+arrow()+'!');
     }
     else{

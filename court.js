@@ -228,6 +228,9 @@ window.createCourt = function (canvas, park, hits) {
       if(passing&&me){pose='pass';progress=clamp(age/.32);face=p[s.to].x>x?1:-1}
       if(passing&&i===s.to){pose='catch';progress=clamp((age-.31)/.32);face=p[s.owner].x>x?1:-1}
       if(shot&&me&&age<.63){pose='shoot';progress=clamp(age/.63)}
+      if(shot&&i>=3&&blocked[i-3]===s.owner&&age<.693){
+        pose='contest';progress=age/.693;
+      }
       if(made){pose=i>2?'sad':'cheer';progress=clamp(age/1.65)}
       if(i>=3)face=x<cx?-1:1;
       hands[i]=drawKid(c,{x,y,h:ht,id:i,face,pose,progress,t,reduced});

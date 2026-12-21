@@ -114,7 +114,7 @@ window.createPossession = function(n,saved,play,random,playerId){
     const who=s.assignment,name=s.names[who];
     if(show){s.guide=matchup();s.guideTime=4}
     if(s.inPosition){
-      tell('Good spot!',s.guard?'Hands high! Stay with '+name+'.':'Stay with '+name+'. Hold Guard for hands up.',1.5);
+      tell('Good spot!',s.guard?'Arms wide! Stay with '+name+'.':'Hold Guard to slide with '+name+'.',1.5);
     }else if(who===s.owner){
       tell('Guard '+name,'Stay between '+name+' and the hoop. Hold Guard.',2);
     }else if(dist(p[s.user],p[who])>.32){
@@ -810,7 +810,7 @@ window.createPossession = function(n,saved,play,random,playerId){
       }else if(s.phase==='pass'&&!s.intercept){
         target=guardSpot(s.motion.receiver);mode='Close out';message='Follow the pass and get to the new shooter.';
       }else if(dist(a,p[s.user])<.238&&!behind){
-        mode='Hands up';message='Hold Guard. Stay in front without reaching.';
+        mode='Arms wide';message='Hold Guard. Stay in front with your arms wide.';
       }else if(behind){
         mode='Get back';message=full?'Run left. Protect your hoop before chasing the ball.':'Get back between the dribbler and the hoop.';
       }else if(dist(a,p[s.user])>.46){

@@ -15,7 +15,7 @@
     ['help','Help and recover','Cover a teammate, then get back to your player.'],
     ['home','Stay with yours','Trust a teammate who is already in front.'],
     ['deny','Read the pass','Watch the receiver. Step into the passing lane.'],
-    ['close','Close out','Find the new shooter. Stop short with hands up.'],
+    ['close','Close out','Stop a step away. Arms wide until they shoot.'],
     ['track','Follow the cut','See the ball and follow the runner to the hoop.'],
     ['box','Box out','Find a player, get inside and grab the rebound.'],
     ['safety','Last defender','Protect the basket until your team gets back.']

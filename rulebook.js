@@ -68,8 +68,8 @@
         'Is hitting just the backboard enough?', ['Yes','No'], 1, 'Hit the rim or put it through the hoop.'],
       ['Moves','Dribble and stop','Bounce the ball as you go. Once you hold it with both hands, keep one foot still and turn. Starting another dribble is a double dribble.',
         'You stop dribbling and hold the ball. Now what?', ['Pass or shoot','Dribble again'], 0, 'Find a teammate or take a shot.'],
-      ['Fouls','Hands up!','Stay in front. Keep your arms straight up. Hitting a shooter’s arm can give them free throws. Each one they make is worth 1 point.',
-        'How do you guard a shooter?', ['Push their arm','Hands straight up'], 1, 'Stand tall and give them room to land.'],
+      ['Fouls','Guard the shot','Stay in front with arms wide. Hands up when they start to shoot! Hitting their arm can give them free throws worth 1 point each.',
+        'They’re about to shoot. What do you do?', ['Push their arm','Hands straight up'], 1, 'Stand tall and give them room to land.'],
       full ?
       ['Win','Play to the buzzer','There are four 10-minute quarters. Switch hoops at half-time. If the scores are tied at the end, play 5 more minutes. Still tied? Play another 5.',
         'When do you switch hoops?', ['At half-time','After every basket'], 0, 'Switch after the second quarter.'] :

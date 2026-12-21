@@ -40,7 +40,7 @@ Pick one question per game. Let your child point to a player and try an idea. Th
 
 - **“Where could you run after you pass?”** Cut towards the hoop for a return pass. That’s a give-and-go. If the path closes, move out to make room. [FIBA’s passing and cutting diagrams](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=39)
 - **“Who did that defender leave?”** Drive towards the hoop. If a defender comes to help, pass to the teammate they left. If another defender arrives, look for one more pass. [Jr. NBA’s two-on-one game](https://jr.nba.com/basketball-practice-plans/rookie/page/7/)
-- **“Can you see your player and the ball?”** Step into the passing lane without grabbing. If your player catches the ball, move closer, slow down and put a hand straight up. [FIBA’s defence tips](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=32) and [Basketball Australia’s closeout guide](https://www.australia.basketball/news/4601222/closing-the-arc-three-point-defence-and-coach-development)
+- **“Can you see your player and the ball?”** Step into the passing lane without grabbing. If your player catches the ball, move closer and slow down with your arms wide. Put your hands straight up when they start to shoot. [FIBA’s defence tips](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=32) and [Basketball Australia’s closeout guide](https://www.australia.basketball/news/4601222/closing-the-arc-three-point-defence-and-coach-development)
 
 ### Try it on the full court in 5v5
 
@@ -56,7 +56,7 @@ These situations use [FIBA’s Official Basketball Rules 2026, version 1.1](http
 
 - **Travelling** covers a player catching the ball while standing still. Starting a dribble requires releasing the ball before lifting the pivot foot. A moving catch has different footwork rules. See [article 25.2.1](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf#page=30).
 - **Double dribble** covers a player who finishes a dribble and still controls the ball. A shot or another player touching the ball can change what is allowed. See [article 24](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf#page=29).
-- **Fair defence** shows a defender already in position keeping hands overhead. Pushing a shooter’s arm is illegal. See [article 33.3](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf#page=38) and [article 34.1.1](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf#page=42).
+- **Fair defence** shows a defender putting both hands up as the shot begins. Pushing a shooter’s arm is illegal. See [article 33.3](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf#page=38) and [article 34.1.1](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf#page=42).
 - **Throw-in** starts after the referee awards possession. The thrower stays off the court until the ball leaves their hands. See [article 17.3.1](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf#page=23).
 
 ## Looking after teammates

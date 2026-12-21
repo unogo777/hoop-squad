@@ -335,7 +335,7 @@
   // the top of the bounce so the court can draw the ball's flight.
   // Call, deny and slide reach toward face. Pivot faces the defender while
   // keeping the ball behind the opposite hip and the lead foot on the floor.
-  window.drawKid = function(ctx,{id=0,x,y,h,face=1,pose="idle",t=0,progress=0,reduced=false,still=false,number}) {
+  window.drawKid = function(ctx,{id=0,x,y,h,face=1,pose="idle",t=0,progress=0,reduced=false,still=false,guarding=false,number}) {
     c=ctx;
     const screen=pose==="screen";
     const s=team[id], phase=t*4.5+id*1.79, wave=reduced||screen?0:Math.sin(phase);
@@ -345,8 +345,10 @@
     const style=celebrations[id];
     const call=pose==="call", deny=pose==="deny", boxout=pose==="boxout";
     const pivot=pose==="pivot", slide=pose==="slide";
-    const drive=pose==="drive", running=drive||pose==="run"||(call&&!still);
-    const contest=pose==="contest", rebound=pose==="rebound";
+    const drive=pose==="drive", recover=pose==="recover", running=drive||recover||pose==="run"||(call&&!still);
+    const contest=pose==="contest", tip=pose==="tip", rebound=pose==="rebound";
+    const raise=tip?1:contest?(reduced?Number(p>.1&&p<.85):ease(0,.39,p)-ease(.59,1,p)):0;
+    const stance=defend?1:contest?1-raise:0;
     const runPhase=t*13+id*1.79;
     const cycle=running?(reduced?.5:Math.sin(runPhase)):0;
     const swing=running&&!reduced?Math.cos(runPhase):0;
@@ -355,15 +357,15 @@
     const go=ease(.23,.55,p), wind=ease(0,.23,p)-go;
     const follow=ease(.55,.75,p);
     const hop=cheer&&!reduced?Math.max(0,Math.min(1,(p-.03*style)/.81)):0;
-    const jump=cheer?4*hop*(1-hop):shot?ease(.25,.57,p)-ease(.57,.95,p):contest||rebound?Math.sin(p*Math.PI):0;
+    const jump=cheer?4*hop*(1-hop):shot?ease(.25,.57,p)-ease(.57,.95,p):contest||tip||rebound?Math.sin(p*Math.PI):0;
     const lift=(reduced?5:shot?21:cheer&&style===2?17:28)*jump;
-    const sway=defend?wave*9:ready?wave*4:wave*1.8;
-    const dip=defend?8:dribble?5:shot||pass?8*wind:ready?3:0;
+    const sway=stance?wave*mix(1.8,7,stance):ready?wave*4:wave*1.8;
+    const dip=stance?stance*(guarding?11:8):dribble?5:shot||pass?8*wind:ready?3:0;
     let bx=sway+(shot?-5*go:pass?6*go:dribble?5:running?4:7*reach);
     let by=wave*1.8+dip-lift+(running?5-7*cycle*cycle:0);
-    let tilt=shot?-.24*go:rebound?-.22*high:contest?-.11:running?.14:cheer?-.11:defend?.055:dribble?.07:-.035;
-    let stride=defend?12:ready?6:dribble?7:-4*jump;
-    const step=defend?wave*6:0;
+    let tilt=shot?-.24*go:rebound?-.22*high:contest||tip?mix(.055,-.11,raise):running?.14:cheer?-.11:defend?.055:dribble?.07:-.035;
+    let stride=stance?stance*(guarding?16:12)-4*jump:ready?6:dribble?7:-4*jump;
+    const step=stance*wave*5;
     const shuffle=slide&&!reduced?Math.sin(t*10+id*1.79):0;
     // Keep both feet planted as the shoulders drop and the chin follows.
     // Reduced motion holds a complete, still reaction for either team.
@@ -411,7 +413,18 @@
     // Press down early, then bring the hand back to meet the rising ball.
     // Free play provides one bounce per cycle. Drills leave progress at zero.
     const pushDown=(drive||dribble)&&!reduced?ease(0,.21,p)-ease(.23,.79,p):0;
-    if (running||call) {
+    if (defend||slide||recover||deny||contest||tip) {
+      // Stay low with open palms. The hands travel outside the face on
+      // the way up to a shot and come back out as the defender lands.
+      const spread=guarding?78:recover?62:72;
+      const shift=slide?shuffle*6:recover?cycle*8:wave*3;
+      const level=recover?108:96;
+      const arc=4*raise*(1-raise);
+      far=[mix(50,39,raise)+5*arc,mix(104-shift,66,raise),
+        mix(deny?84:spread,47,raise)+15*arc,mix(level-shift,24,raise),true,mix(1.16,.04,raise)];
+      near=[mix(-50,-45,raise)-5*arc,mix(104+shift,65,raise),
+        mix(deny?-62:-spread,-51,raise)-15*arc,mix(level+shift,24,raise),true,mix(-1.16,-.05,raise)];
+    } else if (running||call) {
       const pump=(cycle+1)/2;
       if(running)near=[-49+38*pump,109+20*pump,-52+64*pump,138-31*pump,false,.9];
       if (drive) {
@@ -423,9 +436,6 @@
       } else {
         far=[46-34*pump,113+14*pump,58-21*pump,89+48*pump,false,.8];
       }
-    } else if (deny) {
-      far=[52,89,84,83+wave*8,true,1.06+wave*.22];
-      near=[-41,111,-49,90-wave*4,true,-.44];
     } else if (boxout) {
       far=[32,124,41,100,true,.28];
       near=[-32,124,-36,101,true,-.12];
@@ -433,16 +443,10 @@
       // Elbows stay tucked and both hands meet just below the number.
       far=[25,125,10,139,false,-.52];
       near=[-25,125,-2,138,false,.48];
-    } else if (slide) {
-      far=[48,99-shuffle*6,73,90-shuffle*8,true,.88];
-      near=[-48,98+shuffle*6,-72,89+shuffle*8,true,-.82];
     } else if (pivot) {
       ballX=45+wave*4;ballY=112+wave*3;
       far=[39,104,ballX+6,ballY-17,true,1.86];
       near=[-17,130,ballX-13,ballY+15,true,1.02];
-    } else if (contest) {
-      far=[39,66,47,24,true,.04];
-      near=[-45,65,-51,24,true,-.05];
     } else if (rebound) {
       ballX=51+4*high+12*Math.sin(Math.PI*high);
       ballY=114-94*high;
@@ -458,14 +462,9 @@
     } else if (sad) {
       far=style===2?[45,118,29,138,false,-.3]:[33,121,39,139+3*slump,true,2.89];
       near=style===1||style===4?[-44,121,-29,137,false,.55]:[-34,122,-39,140+2*slump,true,-2.98];
-    } else if (defend || ready) {
-      if (defend) {
-        far=[51,91+wave*5,65,69+wave*9,true,.45];
-        near=[-51,91-wave*5,-64,67-wave*9,true,-.55];
-      } else {
-        far=[45,111,56,86+wave*4,true,.4];
-        near=[-42,117,-51,99-wave*4,true,-.35];
-      }
+    } else if (ready) {
+      far=[45,111,56,86+wave*4,true,.4];
+      near=[-42,117,-51,99-wave*4,true,-.35];
     } else if (shot || pass || catching || pose==="hold") {
       const throwUp=shot?go:0, push=pass?go:reach;
       ballX=51+20*push+6*throwUp+12*Math.sin(throwUp*Math.PI)-wind*5;
@@ -484,7 +483,7 @@
     c.translate(shot?-4*go:-4*high,78+slump*5); c.rotate(tilt+wave*.022); c.translate(0,-78);
     const blink=!reduced&&!screen && (t+id*1.427)%3.81<.10;
     const squeezed=cheer?(style===0||style===2||style===3):sad&&style===2;
-    head(id,s,blink||squeezed,cheer||ready||call||pose==="idle",shot?2*go:contest||boxout?2:2*high,pose);
+    head(id,s,blink||squeezed,cheer||ready||call||pose==="idle",shot?2*go:boxout?2:2*(raise||high),pose);
     c.restore();
     arm(s,-21+turnShoulder,99+slump*4,...near,true);
     c.restore();

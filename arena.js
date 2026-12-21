@@ -310,6 +310,9 @@ window.createArena = function(canvas,park,targets,choose) {
       return b;
     }));
   }
+  // The shooter releases at 0.55 of a wind-up lasting 0.59 of the shot.
+  // Time the defender's highest reach to that release, then lower the arms.
+  const contestEnd=2*.55*.59;
   function pose(s,p,i,ratio){
     const m=s.motion,own=s.owner===i,home=i<s.n,defender=s.red===home;
     const dir=s.red&&full?-1:1;
@@ -322,7 +325,7 @@ window.createArena = function(canvas,park,targets,choose) {
       if(role==='boxout')face=dir;
     }
     if(s.phase==='rebound'&&s.options.some(o=>o.kid===i)){
-      role=s.help&&i===s.rebounder?'contest':'boxout';face=dir;
+      role=s.help&&i===s.rebounder?'ready':'boxout';face=dir;
     }
     if(m){
       const dx=m.to[i].x-m.from[i].x,dy=m.to[i].y-m.from[i].y;
@@ -330,7 +333,7 @@ window.createArena = function(canvas,park,targets,choose) {
         if(defender&&(s.phase==='slide'||(s.phase==='contain'&&i===s.mark))){
           role='slide';face=p[s.owner].x>p[i].x?1:-1;
         } else {
-          role=own?'drive':'run';
+          role=own?'drive':defender?'recover':'run';
           if(Math.abs(dx)>.03)face=dx>0?1:-1;
           if(s.phase==='contain'&&own)face=dir;
         }
@@ -346,8 +349,8 @@ window.createArena = function(canvas,park,targets,choose) {
       }
       if(s.phase==='shot'){
         if(own&&ratio<.59){role='shoot';progress=clamp(ratio/.59)}
-        if((s.red?i===s.mark&&s.contested:i===s.owner+s.n&&s.open!==s.owner)){
-          role='contest';progress=clamp(ratio/.7);
+        if(ratio<contestEnd&&(s.red?i===s.mark&&s.contested:i===s.owner+s.n&&s.open!==s.owner)){
+          role='contest';progress=ratio/contestEnd;
         }
       }
       if(s.phase==='gather'&&i===s.rebounder){
@@ -569,7 +572,7 @@ window.createArena = function(canvas,park,targets,choose) {
       if(u>0&&u<1){
         const leap=reduced?0:4*u*(1-u);
         const x=mix(p[i].x,w*.5-face*p[i].h*.276,leap);
-        return {pose:'contest',face,progress:u,x,y:p[i].y-(winner?.082:0)*p[i].h*leap};
+        return {pose:'tip',face,progress:u,x,y:p[i].y-(winner?.082:0)*p[i].h*leap};
       }
     }else if(i===s.owner&&k>.828){
       return {pose:'catch',face,progress:clamp((k-.828)/.172)};
@@ -635,10 +638,13 @@ window.createArena = function(canvas,park,targets,choose) {
     const watching=guarded>=0&&s.helping!==i&&s.mark!==i?p[guarded]:focus;
     const offBall=s.locked&&i===s.user&&!own&&!defender;
     let face=defender?(watching.x>p[i].x?1:-1):offBall?ballSide:dir,progress=0;
-    let pose=defender?(i===s.user?'idle':'defend'):'idle';
+    // Guard widens the stance. Only the defender closing down a shot
+    // raises both hands, even when Guard is held through a pass.
+    const guarding=defender&&i===s.user&&(s.guard||steps&&s.guardHeld&&!s.motion&&s.phase==='play');
+    let pose=defender?'defend':'idle';
     if(running){
-      pose=defender&&Math.abs(v.x)<.25?'slide':'run';
-      if(pose==='run'&&Math.abs(v.x)>.04)face=v.x>0?1:-1;
+      pose=defender?(guarding||Math.abs(v.x)<.25?'slide':'recover'):'run';
+      if((pose==='run'||pose==='recover')&&Math.abs(v.x)>.04)face=v.x>0?1:-1;
     }
     if(own){
       if(!running&&s.facing)face=s.facing;
@@ -651,9 +657,6 @@ window.createArena = function(canvas,park,targets,choose) {
     }
     if(offBall&&(s.callTime>0||callOpen(s)&&!s.motion&&!running)&&['play','ready','pass'].includes(s.phase)){
       pose='call';face=ballSide;
-    }
-    if(i===s.user&&defender&&(s.guard||steps&&s.guardHeld&&!s.motion&&s.phase==='play')){
-      pose='contest';face=ballSide;
     }
     if(s.phase==='pass'){
       const to=s.motion.receiver;
@@ -670,8 +673,8 @@ window.createArena = function(canvas,park,targets,choose) {
       if(own){
         pose=k<.62?'shoot':'ready';progress=clamp(k/.59);
         face=rim.x>p[i].x?1:-1;
-      }else if(s.contested&&i===s.mark){
-        pose='contest';progress=clamp(k/.82);face=ballSide;
+      }else if(defender&&s.contested&&i===s.mark&&k<contestEnd){
+        pose='contest';progress=k/contestEnd;face=ballSide;
       }else if(defender&&!running&&Math.abs(rim.x-p[i].x)<w*.18){
         pose='boxout';face=dir;
       }
@@ -681,7 +684,7 @@ window.createArena = function(canvas,park,targets,choose) {
       pose=defender?'sad':'cheer';progress=k;
     }
     if(pose==='drive'||pose==='dribble')progress=clamp(s.bouncePhase??0);
-    return {face,pose,progress,still:pose==='call'&&!running};
+    return {face,pose,progress,guarding,still:pose==='call'&&!running};
   }
   function passLane(a,b){
     if(!a||!b||a===b)return;
