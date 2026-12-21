@@ -1,7 +1,7 @@
 {
   "name": "Hoop Squad",
   "short_name": "Hoop Squad",
-  "description": "Pick one player and learn to get open, pass, shoot and defend in 3v3 and 5v5 basketball.",
+  "description": "Play 3v3 or 5v5 basketball as a team. Pick a dribble direction, pass to an open teammate and switch defenders one play at a time.",
   "lang": "en-AU",
   "id": "./",
   "start_url": "./",

@@ -4,7 +4,6 @@ window.createStepPad = function(match, actions) {
   const pad = document.createElement('div');
   pad.id = 'stepPad';
   pad.innerHTML = `
-    <div id="stepDirections" role="group" aria-label="Choose a direction" hidden></div>
     <div id="stepCoach">
       <button id="stepRead" aria-label="Read the tip aloud">
         <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
@@ -19,14 +18,17 @@ window.createStepPad = function(match, actions) {
       <div id="stepMessage" aria-live="polite"></div>
     </div>
     <div id="stepButtons" role="group" aria-label="Choose an action">
-      <button id="stepDribble" hidden><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
+      <div id="stepDribble" role="group" aria-label="Choose a dribble direction" hidden>
+        <div class="laneTitle"><svg viewBox="0 0 44 32" aria-hidden="true"></svg>Dribble</div>
+        <div id="dribbleLanes"></div>
+      </div>
       <button id="stepPass"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
       <button id="stepCentre" hidden><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
       <button id="stepAction"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
     </div>`;
   match.appendChild(pad);
   const get = id => pad.querySelector('#' + id);
-  const directions = get('stepDirections'), buttons=get('stepButtons'), dribble=get('stepDribble');
+  const buttons=get('stepButtons'), dribble=get('stepDribble');
   const primary = get('stepAction'), secondary = get('stepPass'), centre = get('stepCentre');
   const mode = get('stepMode'), message = get('stepMessage');
   const clock = get('stepShotClock'), number = clock.querySelector('b');
@@ -88,7 +90,7 @@ window.createStepPad = function(match, actions) {
     start: '<use href="#i-play" x="7" width="30" height="30"/>',
     wait: '<use href="#i-pause" x="7" width="30" height="30"/>'
   };
-  const symbols = {throw:'inbound',free:'shoot',tip:'jump',play:'start',go:'start',hold:'wait',steal:'call'};
+  const symbols = {layup:'shoot',throw:'inbound',free:'shoot',tip:'jump',play:'start',go:'start',hold:'wait',steal:'call'};
   let lastButton, release;
   function bind(button, run) {
     button.addEventListener('click', () => {
@@ -104,21 +106,37 @@ window.createStepPad = function(match, actions) {
   bind(primary, () => actions.primary());
   bind(secondary, () => actions.secondary());
   bind(centre, () => actions.centre());
-  bind(dribble, () => actions.dribble());
   get('stepRead').addEventListener('click', () => actions.read());
-  const arrows = [];
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    if (!dx && !dy) continue;
-    const button = document.createElement('button');
-    const name = [dy < 0 ? 'up' : dy > 0 ? 'down' : '', dx < 0 ? 'left' : dx > 0 ? 'right' : ''].filter(Boolean).join(' and ');
-    button.dataset.dx = dx;
-    button.dataset.dy = dy;
-    button.style.gridArea = (dy+2)+' / '+(dx+2);
-    button.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 33 17H24V32H12V17H3Z" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
-    button.querySelector('path').setAttribute('transform','rotate('+Math.atan2(dx,-dy)*180/Math.PI+' 18 18)');
-    bind(button, () => actions.move(dx,dy));
-    directions.appendChild(button);
-    arrows.push({button,dx,dy,name});
+  dribble.querySelector('svg').innerHTML=art.dribble;
+  const lanes=Array.from({length:3},(_,i)=>{
+    const btn=document.createElement('button');
+    btn.id='lane'+i;
+    btn.innerHTML='<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 33 17H24V32H12V17H3Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg><span></span>';
+    bind(btn,()=>actions.dribble(+btn.dataset.dx,+btn.dataset.dy));
+    get('dribbleLanes').appendChild(btn);
+    return btn;
+  });
+  function showLanes(choices){
+    const best=choices.lanes[0];
+    const ordered=choices.lanes.slice().sort((a,b)=>a.dy-b.dy||a.dx-b.dx);
+    dribble.hidden=!best;
+    lanes.forEach((btn,i)=>{
+      const lane=ordered[i];
+      btn.hidden=!lane;
+      if(!lane){btn.disabled=true;btn.classList.remove('suggested');return}
+      const {dx,dy,label}=lane;
+      btn.dataset.dx=dx;btn.dataset.dy=dy;
+      btn.querySelector('path').setAttribute('transform','rotate('+Math.atan2(dx,-dy)*180/Math.PI+' 18 18)');
+      text(btn.querySelector('span'),label);
+      const dir=[dy<0?'up':dy>0?'down':'',dx<0?'left':dx>0?'right':''].filter(Boolean).join(' and ');
+      update(btn,'Dribble '+dir+', '+label,choices.enabled,lane===best&&choices.dribbleHint);
+    });
+  }
+  function detail(btn,word){
+    let sub=btn.querySelector('small');
+    if(!sub){sub=document.createElement('small');btn.appendChild(sub)}
+    sub.hidden=!word;
+    text(sub,word);
   }
 
   function text(node, value) {
@@ -143,25 +161,20 @@ window.createStepPad = function(match, actions) {
     update(button, name, enabled, hint);
   }
   function show(s, choices) {
-    const { primaryHint, secondaryHint, move, hint, enabled = true, simple } = choices;
-    if(directions.hidden!==!!simple)directions.hidden=!!simple;
-    // Hold the action layout still while a pass, shot or rebound plays out.
+    const {primaryHint,secondaryHint,enabled}=choices;
+    // Do not change the action layout while the players are moving.
     if(!s.motion||!buttons.dataset.count){
-      command(dribble,choices.dribble,enabled,choices.dribbleHint);
+      showLanes(choices);
       command(primary, choices.primary, enabled, primaryHint);
       command(secondary, choices.secondary, enabled, secondaryHint);
       command(centre, choices.centre, enabled, choices.centreHint);
-      const count=[choices.dribble,choices.primary,choices.secondary,choices.centre].filter(Boolean).length;
-      if(+buttons.dataset.count!==count)buttons.dataset.count=count;
+      detail(primary,choices.points?choices.points+(choices.points===1?' point':' points'):'');
+      detail(secondary,choices.secondary==='Pass'&&s.passTarget>=0?'to '+s.names[s.passTarget]:'');
+      buttons.dataset.count=[choices.dribble,choices.primary,choices.secondary,choices.centre].filter(Boolean).length;
     }else{
-      for(const key of [dribble,primary,secondary,centre]){
-        if(!key.disabled){key.disabled=true;key.classList.remove('suggested')}
+      for(const key of [...lanes,primary,secondary,centre]){
+        key.disabled=true;key.classList.remove('suggested');
       }
-    }
-    for (const {button,dx,dy,name} of arrows) {
-      const warning = !!choices.backcourt?.(dx,dy);
-      button.classList.toggle('warning',warning);
-      update(button, (move || 'Move')+' '+name+(warning?', backcourt':''), !simple && enabled && move, hint && hint[0] === dx && hint[1] === dy);
     }
     text(mode, s.mode || 'Coach');
     text(message, s.message || '');

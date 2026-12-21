@@ -6,7 +6,7 @@ window.createMatches = function(ui) {
   const $=id=>document.getElementById(id);
   const action=$('action'),match=$('match');
   const view=createArena($('arena'),$('park'),$('targets'),pick);
-  const live=createLiveMatches(ui,view,start,(n,id,back)=>start(n,true,id,back),awardFor,bookItems);
+  const live=createLiveMatches(ui,view,(n,id,back)=>start(n,true,id,back),awardFor,bookItems);
   let returnLive=null;
   const mix=(a,b,t)=>a+(b-a)*t;
   const xy=(x,y)=>({x,y});
@@ -593,7 +593,7 @@ window.createMatches = function(ui) {
     dialog('Time out',para(s.n+'v'+s.n+' &nbsp; · &nbsp; White '+s.us+' &nbsp; · &nbsp; Red '+s.them)+stats()+
       '<p class="fine">Guided game · Try Hint for a clue. '+(s.full?'Protect the left hoop.':'Make it, take it! Scorers keep the ball.')+'</p>'+
       btn('resume',icon('play')+' Resume','primary')+row(btn('menu','Home')+btn('restart','Restart'))+
-      row(btn('voice','Voice '+(ui.voice()?'on':'off'))+btn('toLive','Play live')),resume);
+      row(btn('voice','Voice '+(ui.voice()?'on':'off'))+btn('toLive','Team game')),resume);
     button('toLive',()=>{const n=s.n;stop();live.start(n)});
     button('voice',()=>{ui.toggleVoice();hideDialog();pause()});
     button('resume',resume);button('menu',home);

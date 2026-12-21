@@ -2,9 +2,9 @@
 
 The questions and answers are original, simplified practice situations. Junior competitions can adapt rules to the age group. A local coach can explain how a particular club plays.
 
-## Step by step
+## Team games
 
-The full clock uses [FIBA’s 2026 basketball rules](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf) and [FIBA’s 3x3 rules](https://fiba3x3.basketball/docs/FIBA-3x3-Basketball-Rules-Short.pdf). The shorter Practice clock is an optional teaching adaptation. The game counts simulated play time and waits between decisions.
+The full clock uses [FIBA’s 2026 basketball rules](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf) and [FIBA’s 3x3 rules](https://fiba3x3.basketball/docs/FIBA-3x3-Basketball-Rules-Short.pdf). Games start with the Short clock, a teaching adaptation. Choose **Pause → Game length** for the Full clock. The two lengths save separately on each court. The game counts simulated play time and waits between decisions.
 
 **5v5** uses four 10-minute quarters, 5-minute overtimes, an opening jump, alternating possession, 2- and 3-point baskets and 1-point free throws. Watch for endline throw-ins, the 5-second throw-in limit, 8 seconds to cross halfway, backcourt returns and the 24-second shot clock. An attacking rebound after a rim hit gives 14 seconds. See articles 8–12, 16–17, 26–30, 34, 40–41 and 49–50.
 
@@ -12,7 +12,7 @@ The full clock uses [FIBA’s 2026 basketball rules](https://assets.fiba.basketb
 
 **Our 3v3 house rule** changes the restart after a basket. The scoring team gets a new check outside the arc and a fresh 12 seconds. Steals and defensive rebounds still require clearing the ball beyond the arc.
 
-Both formats include interceptions, fouls, bonus free throws, rebounds, the 3-second key and closely guarded counts. Footwork is automatic. Trying to restart a gathered dribble turns the ball over. Player locations approximate foot position. Contact, substitutions and elapsed time are simplified. Tournament administration, coach time-outs, video reviews, misconduct sanctions and rare referee rulings are outside this simulation.
+Both formats include interceptions, fouls, bonus free throws, rebounds, the 3-second key and closely guarded counts. Footwork is automatic. The game filters dribble directions to avoid blocked paths, sidelines and backcourt returns. Player locations approximate foot position. Contact, substitutions and elapsed time are simplified. Tournament administration, coach time-outs, video reviews, misconduct sanctions and rare referee rulings are outside this simulation.
 
 ### Playing defence together
 
@@ -20,25 +20,21 @@ Both formats include interceptions, fouls, bonus free throws, rebounds, the 3-se
 - **“Who just ran behind you?”** A player can cut towards the hoop when you block the pass. Tap Match up to run with them. [Jr. NBA’s Starter practice](https://jr.nba.com/basketball-practice-plans/starter/page/9/) pairs denial with the back cut.
 - **“Who can stop that drive?”** Help when your teammate gets beaten. Look for the shield after a switch. When a shot goes up, Box out gives your team space for the rebound. See [USA Basketball on help defence](https://www.usab.com/news/2014/01/4-steps-to-a-smothering-defense) and [Jr. NBA on rebounding](https://jr.nba.com/rebounding/).
 
-## Free play and guided drills
-
-These games use two points for every basket and no game clock. Team stars, passing goals and a larger green zone for open shots are practice incentives.
-
-In the Free play two-dribble drill, Red looks for another pass or a shot if a lane is covered. A trapped passer can try to lead a teammate into space away from a defender. Both teams can chase a loose ball. See [USA Basketball on passing away from the defence](https://www.usab.com/news/2014/01/3-tips-for-passing-with-touch).
-
 ## Coaching a match together
 
-Choose a White jersey in 3v3 or 5v5. Ask “Can you get where your teammate can see you?” Let the child move with the stick or tap **Cut**. The green **Call** button shows a clear path for a pass. If a defender moves into the way, the teammate can choose a different play. Try again after passing. On defence, look for the red player with the gold shield.
+Tap **3v3 Half court** or **5v5 Full court** to play as White. Control follows the ball on offence. On defence, tap a white shirt or name to choose a defender. The gold shield shows whom to guard. Switching defenders leaves the game clock and the ball still.
 
-**Two dribbles** is a practice challenge we added to encourage passing and movement away from the ball. Both teams can pass immediately, take one bounce or take two. When a player gathers the ball, practise turning on one foot and looking up. The two-bounce limit belongs to this game and is separate from the double-dribble rule described below.
+**“Which way is open?”** Look at the two or three Dribble arrows together. Each arrow gives one bounce. Fewer directions may be available if players block the way or the clock is running down. After a dribble near the hoop, **Layup** appears if there is room for the last step. The shot button shows the points at stake.
 
-Our half-court house rule is **make it, take it**. The team that scores starts the next possession outside the arc. After a steal or a defensive rebound inside the arc, the new team must get the ball outside before shooting. In 5v5, the other team gets the ball after a basket. The live version handles dribbling automatically and keeps players inside the boundaries. The guided games let children stop and think through one choice at a time.
+**“Who can see the ball?”** Look for a teammate with a clear passing lane. Tap their shirt or use **Pass** to aim for the green ring. A defender can intercept. On a crowded court, try one bounce sideways and look again. See [USA Basketball on passing away from the defence](https://www.usab.com/news/2014/01/3-tips-for-passing-with-touch).
+
+Open **Pause → Playbook** to practise an individual tactic, then tap **Back to match**. The separate **Play drills** rounds on the home screen use two points per basket. Team stars, passing goals and a larger green zone for open shots are practice incentives.
 
 Pick one question per game. Let your child point to a player and try an idea. These are choices, and a guarded player can still shoot. [FIBA’s guide for ages eight and nine](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=6) encourages learning through play.
 
 ### Start with 3v3
 
-- **“Where could you run after you pass?”** Cut towards the hoop for a return pass. That’s a give-and-go. If the path closes, move out to make room. [FIBA’s passing and cutting diagrams](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=39)
+- **“Where does the passer go next?”** Watch for a cut towards the hoop. Pass back through a gap for a give-and-go. If the path closes, look for a different teammate. [FIBA’s passing and cutting diagrams](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=39)
 - **“Who did that defender leave?”** Drive towards the hoop. If a defender comes to help, pass to the teammate they left. If another defender arrives, look for one more pass. [Jr. NBA’s two-on-one game](https://jr.nba.com/basketball-practice-plans/rookie/page/7/)
 - **“Can you see your player and the ball?”** Step into the passing lane without grabbing. If your player catches the ball, move closer and slow down with your arms wide. Put your hands straight up when they start to shoot. [FIBA’s defence tips](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=32) and [Basketball Australia’s closeout guide](https://www.australia.basketball/news/4601222/closing-the-arc-three-point-defence-and-coach-development)
 

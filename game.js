@@ -76,11 +76,11 @@
   function showHelp(back){
     const tip=(i,text)=>'<div class="tip">'+icon(i)+'<div>'+text+'</div></div>';
     dialog('How to play',
-      tip('ball','<b>Step by step.</b> Choose an action like Dribble or Pass. The star shows a good choice. The clocks wait for you.')+
-      tip('play','<b>Team mode.</b> You control the player with the ball. Tap White to pass or switch defenders. Pick one jersey to practise getting open.')+
-      tip('star','<b>Play drills.</b> Follow the coach to earn stars. Find Shootaround and Team streak in Badges.')+
-      tip('ball','<b>Free play and drills.</b> Hold Shoot and let go in green. Or tap twice. Free play gives you two dribbles per catch.')+
-      tip('cup','<b>3v3.</b> The team that scores starts again outside the arc. Tap Rules in Step by step to learn more.')+
+      tip('ball','<b>Play as White.</b> You control whoever has the ball. Tap a Dribble arrow to move, or tap a teammate to pass.')+
+      tip('star','<b>Take your time.</b> The star shows a good move. Look for an open shot. Tap Shoot when you’re ready.')+
+      tip('play','<b>On defence,</b> tap a white shirt to switch players. Stay between the player with the shield and the hoop.')+
+      tip('cup','<b>After a basket,</b> the team that scores starts again outside the arc in 3v3. In 5v5 the other team throws in.')+
+      tip('ball','<b>Play drills.</b> Hold Shoot and let go in green. Earn stars and find more challenges in Badges.')+
       btn('voice',icon(save.voice?'sound':'muted')+' Coach voice '+(save.voice?'on':'off'))+
       btn('gotIt','Got it!','primary'),back);
     button('voice',()=>{
@@ -107,10 +107,10 @@
     hideDialog();cancelAnimationFrame(raf);s=null;aimPointer=null;
     $('titleScreen').hidden=false;$('match').hidden=$('pause').hidden=true;
     $('play').querySelector('span').textContent=save.checkpoint?'Resume drills':'Play drills';
-    for(const [id,n,steps] of matchButtons){
-      const resume=!!matches.saved(n,steps);
+    for(const [id,n] of matchButtons){
+      const resume=!!matches.saved(n);
       $(id).classList.toggle('hasSave',resume);
-      $(id).setAttribute('aria-label',(resume?'Resume ':'')+n+'v'+n+' '+(steps?'Step by step':'Free play'));
+      $(id).setAttribute('aria-label',(resume?'Resume ':'')+n+'v'+n+' '+$(id).querySelector('span').textContent);
     }
   }
   function pause(){
@@ -120,7 +120,7 @@
     dialog('Time out',para(free()?'Shootaround':pickup()?'Team streak':round().name+' · '+s.stars+' of 3 stars')+
       btn('resume',icon('play')+' Resume','primary')+
       row(btn('tips','How to play')+btn('menu','Home'))+
-      btn('switch',practice()?'Team game':icon('ball')+' Shootaround'),resume);
+      btn('switch',practice()?'Play drills':icon('ball')+' Shootaround'),resume);
     button('tips',()=>showHelp(()=>{hideDialog();pause()}));
     button('menu',home);button('resume',resume);
     button('switch',()=>practice()?continueGame():start(-1));
@@ -132,8 +132,8 @@
     start(cp?.round??Math.max(0,next),cp);
   }
   button('play',continueGame);
-  const matchButtons=[['three',3,true],['five',5,true],['threeFree',3,false],['fiveFree',5,false]];
-  for(const [id,n,steps] of matchButtons)button(id,()=>matches.start(n,steps));
+  const matchButtons=[['three',3],['five',5]];
+  for(const [id,n] of matchButtons)button(id,()=>matches.start(n));
   button('help',()=>showHelp(hideDialog));button('locker',badges);button('pause',pause);
   function checkpoint(cardIndex=null){
     if(practice())return;
