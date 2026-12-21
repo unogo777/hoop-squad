@@ -145,8 +145,8 @@ window.createPossession = function(n,saved,play,random,playerId){
   }
   // Slide around a body blocking the direct route. A player may need
   // to take a sideways step first, especially when starting in contact.
-  function matchRoute(){
-    const target=matchup(),a=p[s.user];
+  function matchRoute(target=matchup()){
+    const a=p[s.user];
     if(dist(a,target)<.105)return target;
     let blocker=-1,first=1;
     for(const i of all){
@@ -263,6 +263,7 @@ window.createPossession = function(n,saved,play,random,playerId){
   function clearHelp(){s.hintKid=-1;s.guide=null;s.guideTime=0}
   function assign(owner){
     s.owner=owner;
+    s.runBlock=-1;
     s.mark=-1;s.cut=-1;s.cutTime=0;s.passCount=0;
     s.helping=-1;s.hold=0;s.clock=0;s.tripStart=s.t;
     s.lastSide=0;s.lastPasser=-1;s.passPlay='';s.denied=false;receive();
@@ -1296,7 +1297,11 @@ window.createPossession = function(n,saved,play,random,playerId){
         }else if(s.guard&&s.red&&active){
           const mark=s.locked?s.assignment:s.owner;
           if(dist(p[mark],p[i])<.35){
-            goal=s.locked?matchup():guardSpot();pace=speed*.86;
+            goal=s.locked?matchup():guardSpot();
+            // From behind, take the same shoulder route as Match Up.
+            // Steering still takes priority over this short Guard assist.
+            if(dist(p[i],hoop())>dist(p[mark],hoop()))goal=matchRoute(goal);
+            pace=speed*.86;
           }
         }
       }else if(passing&&s.motion.receiver===i){

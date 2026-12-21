@@ -644,6 +644,10 @@ window.createStepGame=function(n,id,saved,play,random,short){
       const dir=[Math.round(Math.cos(angle)),Math.round(Math.sin(angle))];
       const end=direction(a,...dir,dribbleStep);
       if(out(end)||full&&front(a)&&!front(end))continue;
+      // A screen should free a lane, not send the child on a long
+      // retreat that the next Dribble immediately undoes.
+      const retreat=full?Math.max(0,dist(end,rim())-dist(a,rim())):0;
+      if(s.bounces>=2&&retreat>.95||full&&!s.front&&s.back>=2)continue;
       for(const offset of [.56,.92]){
         const q=pt(b.x+(x*offset-sign*y*shoulder)/L,b.y+(y*offset+sign*x*shoulder)/W);
         if(q.x<.055||q.x>.945||q.y<.09||q.y>.91||dist(q,a)<1.87)continue;
@@ -653,7 +657,7 @@ window.createStepGame=function(n,id,saved,play,random,short){
           if(run>4.65||firstBody(i,q)||paint(q)&&s.laneTime[i]>.3)continue;
           if(all.some(j=>j!==i&&j!==marker&&dist(q,next[j])<1.23))continue;
           if(exclude>=0&&dist(q,mix(a,next[exclude],segment(a,next[exclude],q)))<.89)continue;
-          const cost=run+.25*dist(end,rim())+offset*.2;
+          const cost=run+.25*dist(end,rim())+offset*.2+retreat*2;
           if(!best||cost<best.cost)best={i,q,dir,cost};
         }
       }
@@ -717,6 +721,31 @@ window.createStepGame=function(n,id,saved,play,random,short){
     }
     return best;
   }
+  // A square defender can slide across a drive instead of retreating the
+  // entire stride. Both feet and ball must reach the same gap in time.
+  function cutOffDrive(next,m){
+    if(s.clearing||full&&!s.front||m.usedScreen>=0)return;
+    const i=s.matchups[s.owner],guard=p[i],a=p[s.owner],b=next[s.owner],hoop=rim();
+    if(i===id&&!['Guard','Close','Match up'].includes(s.cover))return;
+    const run=dist(a,b),range=dist(a,hoop);
+    if(run<1||range>8.5||range-dist(b,hoop)<.38*run||
+       range-dist(guard,hoop)<.72||dist(guard,a)>2.7)return;
+    const x=(b.x-a.x)*L/run,y=(b.y-a.y)*W/run;
+    const dx=(guard.x-a.x)*L,dy=(guard.y-a.y)*W;
+    const lead=dx*x+dy*y,lateral=dx*y-dy*x;
+    // A wide turn beats the slide. Allow a small drop step to stay
+    // balanced and limit how far a defender can shuffle in one bounce.
+    if(lead<.72||Math.abs(lateral)>1.32)return;
+    const across=clamp(lateral,-1.24,1.24),drop=.35*run;
+    const end=clip(pt(guard.x+(x*drop-y*across)/L,guard.y+(y*drop+x*across)/W));
+    const t=meet(a,b,guard,end,1.12);
+    if(t>=.9)return;
+    const plant=mix(guard,end,t);
+    if(firstBody(i,plant))return;
+    next[s.owner]=mix(a,b,t);
+    m.cutOff=i;
+    return plant;
+  }
   function followRunners(next,pace,holding,rotating){
     if(holding||s.clearing)return;
     const hoop=rim();
@@ -726,7 +755,11 @@ window.createStepGame=function(n,id,saved,play,random,short){
       const advance=dist(p[mark],hoop)-dist(next[mark],hoop);
       // Off-ball cuts can start before a short pass. A runner who moved
       // a whole stride must not get a head start over a half-step defender.
-      if(pace<1&&!(mark===id&&!on&&run>1.35))continue;
+      const beaten=dist(p[i],hoop)>dist(p[mark],hoop)+.2;
+      const recovering=me&&beaten&&['Match up','Close','Guard'].includes(s.cover);
+      // A trailing child still has a defensive step during a pass.
+      // Take a shoulder route instead of stopping behind the receiver.
+      if(pace<1&&!recovering&&!(mark===id&&!on&&run>1.35))continue;
       if(rotating&&on)continue;
       if(me){
         if(s.cover==='Deny'){
@@ -749,11 +782,14 @@ window.createStepGame=function(n,id,saved,play,random,short){
         }
         if(!['Guard','Close','Match up','Box out'].includes(s.cover))continue;
       }else if(!full||on&&s.screener>=0||!on&&advance<.35)continue;
-      const beaten=dist(p[i],hoop)>dist(p[mark],hoop)+.2;
       // Sprint on a break. A closeout decelerates on the basket side.
       const sprint=full?(me?3.55:3.35):(me?2.52:2.27);
       const speed=beaten||!on&&run>sprint?sprint+(full?.42:.28):sprint;
-      const reacting=pace<1?Math.min(speed,run+.1):speed;
+      let reacting=pace<1?Math.min(speed,run+.1):speed;
+      if(recovering){
+        if(pace<1)reacting=s.cover==='Guard'?1.93:3.1;
+        else if(full&&s.cover!=='Guard')reacting=4.45;
+      }
       const space=me&&s.cover==='Box out'?1.12:on?(full&&dist(next[mark],hoop)>8?2.1:1.5):
         full&&!me?2.12:1.57;
       const goal=contain(i,mark,next,reacting,space);
@@ -825,8 +861,11 @@ window.createStepGame=function(n,id,saved,play,random,short){
       if(w!==1)next[j]=clip(pt(b.x+dx*(1-w),b.y+dy*(1-w)));
     }
     // Allow time to separate. A quick pass permits only a small adjustment.
-    if(full)for(const i of all)if(i!==id&&i!==s.owner)
+    if(full)for(const i of all)if(i!==id&&i!==s.owner){
       next[i]=step(intended[i],next[i],1.2*pace);
+      // Spacing cannot give a runner a second burst past a sprinting guard.
+      if(pace===1)next[i]=step(p[i],next[i],4.45);
+    }
   }
   function clearAdvice(){
     if(s.red)return 'Red must go outside the green line. Guard '+s.names[s.assignment]+'.';
@@ -923,6 +962,10 @@ window.createStepGame=function(n,id,saved,play,random,short){
     if(s.phase==='play'&&own()&&!s.clearing&&(shotOK||s.shotClock<=2||s.time!==null&&s.time<1.5)){
       s.suggestion='primary';return say('Look at the rim','Tap Shoot. Close shots are easier.');
     }
+    if(s.phase==='play'&&own()&&full&&!s.front&&s.back>=3&&s.passTarget>=0&&front(p[s.passTarget])){
+      s.suggestion='secondary';s.hintKid=s.passTarget;
+      return say('Beat the clock','Tap Pass to get the ball across halfway.');
+    }
     if(s.phase==='play'&&own()&&s.screener>=0){
       return tip(direction(p[id],...s.screenDir,dribbleStep),
         simple?'Tap Dribble to go around the blue ring.':'Dribble past the blue ring. The screen slows your defender.');
@@ -930,6 +973,13 @@ window.createStepGame=function(n,id,saved,play,random,short){
     const bestMate=s.passTarget??-1;
     const passAhead=bestMate>=0&&dist(p[bestMate],rim())<dist(p[id],rim())-1.6;
     const firstWing=openingWing(bestMate);
+    // A defender beat us to the lane. Find a safe outlet before
+    // recommending another dribble into the same pressure.
+    if(s.phase==='play'&&own()&&!s.clearing&&s.bounces&&bestMate>=0&&
+       s.shotClock>3&&(!full||s.front)&&pressure().level>.82){
+      s.suggestion='secondary';s.hintKid=bestMate;
+      return say('Lane closed','Tap Pass to find '+s.names[bestMate]+'. Then cut to get open.');
+    }
     if(s.phase==='inbound'&&own()||s.phase==='play'&&own()&&
       (s.pickedUp||firstWing||s.clearing&&bestMate>=0||passAhead&&
         (pressure().level>.36||s.passCount===0||full&&!s.front))){
@@ -1068,6 +1118,10 @@ window.createStepGame=function(n,id,saved,play,random,short){
       s.clearing=false;ready('Cleared!',s.red?'Red can shoot now. Hands up!':'Now attack the basket.');return;
     }
     if(m.reason){ready(...m.reason);return}
+    if(m.cutOff===id)
+      return ready('Drive stopped!','You stayed in front of '+s.names[s.owner]+'. Watch for a pass.');
+    if(m.cutOff>=0&&own())
+      return ready('Lane closed',s.names[m.cutOff]+' slid across. Look for a pass or go wide.');
     if(s.red&&s.cover&&!s.clearing){
       const name=s.names[s.assignment];
       if(switchIfHelping())return ready('Good switch!','You guard '+s.names[s.owner]+'. Your teammate has '+name+'.');
@@ -1104,6 +1158,10 @@ window.createStepGame=function(n,id,saved,play,random,short){
     separatePaths(next);
     const safe=white.filter(i=>i!==id&&i!==s.screener&&(!s.front||front(next[i]))&&
       (!s.clearing||beyond(next[i]))&&tracePass(i,next,inbound).receiver===i);
+    if(full&&!s.front&&!inbound&&s.back>=3){
+      const ahead=safe.filter(i=>front(next[i])&&s.back+tracePass(i,next,false).seconds<8);
+      if(ahead.length)return passChoice(next,ahead);
+    }
     if(safe.includes(s.outlet))return s.outlet;
     return safe.length?passChoice(next,safe):-1;
   }
@@ -1502,7 +1560,9 @@ window.createStepGame=function(n,id,saved,play,random,short){
       }
       s.facing=Math.sign(next[s.owner].x-a.x)||s.facing;
     }
+    const plant=m.dribble&&(!own()||!hit)&&!m.fault&&!m.contact&&cutOffDrive(next,m);
     respond(next,1,own()&&!m.dribble);
+    if(plant)next[m.cutOff]=plant;
     // The player who stopped a drive holds their position for this beat.
     if(hit&&own())next[hit.who]=copy(p[hit.who]);
     if(own()&&s.screener<0&&!(s.roller>=0&&!hit))helpHandler(next,m,hit);
