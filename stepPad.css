@@ -90,6 +90,55 @@
 }
 #stepButtons[data-count="1"] svg{height:1.45em}
 #stepPad button:disabled{cursor:default;filter:saturate(.48) brightness(.73)}
+/* A single large touch target replaces the action row during a shot. */
+#stepMeter{
+  width:100%;height:min(100%,16.4vh,195px);min-height:0;align-items:stretch;
+  display:flex;gap:.32em;padding:.22em .23em .29em .42em;
+  font:clamp(21px,min(4vh,3.2vw),45px)/1 Lilita,sans-serif;
+  color:#fff;border:.13em solid #090c2c;border-radius:.87em;
+  background:linear-gradient(#484ca2,#242562);
+  box-shadow:inset 0 .12em #858de1,inset 0 -.14em #18194a,0 .12em #090c2c;
+  touch-action:none;-webkit-touch-callout:none;
+}
+#stepMeter .meterMain{
+  display:flex;flex-direction:column;justify-content:center;gap:.45em;
+  min-width:0;flex:1;padding:0 .19em .12em;
+}
+#meterCue{font-size:1.04em;letter-spacing:.02em;text-shadow:0 .09em #111134}
+#stepMeter[data-green="1"] #meterCue{color:#8bffd3}
+#stepMeter .meterTrack{
+  position:relative;display:block;height:32%;max-height:1.42em;min-height:15px;
+  border:.12em solid #0c0d2d;border-radius:2em;
+  background:linear-gradient(#ffac62,#ff7454 60%,#ee4054);
+  box-shadow:0 .075em #878bee;
+}
+#meterGreen{
+  position:absolute;left:50%;transform:translateX(-50%);height:100%;
+  border-inline:.1em solid white;
+  background:repeating-linear-gradient(-45deg,#54faac 0 .29em,#25d889 .29em .58em);
+  box-shadow:inset 0 -.14em #0ab376;
+}
+#meterLine{
+  position:absolute;top:-37%;height:174%;width:.51em;
+  background:white;border:.105em solid #0a1035;border-radius:1em;
+  transform:translateX(-50%);box-shadow:0 .07em .12em #15154190;
+}
+#stepMeter .meterAction{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:24%;gap:.08em;padding:.07em .1em .18em;
+  font:1.07em/.95 Bangers,Impact,sans-serif;letter-spacing:.04em;
+  text-shadow:0 .05em #ffffff94;color:var(--ink);white-space:nowrap;
+  border:.1em solid #0d1037;border-radius:.57em;
+  background:linear-gradient(#fff994,#ffdf31 39%,#ffad1a 90%);
+  box-shadow:inset 0 .1em #fff9,inset 0 -.17em #ec731a;
+}
+#stepMeter[data-action="Hands up"] .meterAction{font-size:.93em}
+#stepMeter[data-green="1"] .meterAction{
+  background:linear-gradient(#c3ffb9,#61ffc5 40%,#2edb96 90%);
+  box-shadow:inset 0 .1em #fffa,inset 0 -.17em #0ea681;
+}
+#stepMeter .meterAction svg{height:1.42em;max-height:49%;width:1.88em}
+#stepPad #stepMeter:disabled{filter:none}
 #stepPad button:active:not(:disabled),#stepPad button.chosen{
   transform:translateY(.1em);filter:brightness(1.18);
 }
@@ -123,6 +172,7 @@
   #stepRead{grid-row:1/3}
   #stepMessage{grid-column:2/-1}
   #stepButtons{height:100%;gap:1.5vw}
+  #stepMeter{height:100%;font-size:clamp(19px,3.8vw,47px)}
   #stepButtons>button{font-size:clamp(22px,4.35vw,52px)}
 }
 @media(max-height:595px) and (orientation:landscape){

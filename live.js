@@ -57,7 +57,7 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
     bookLabel.textContent='Rules';
     game=createStepGame(n,-1,fresh?null:saved(n,short),name=>sfx.play(name),null,short);
     s=game.state;recorded=s.learned.length;
-    game.setAdvanced(false);
+    game.setAdvanced(false);game.setTiming(true);
     last=performance.now();lastTip='';
     data('locked',0);
     $('targets').replaceChildren();view.resize(s);
@@ -100,7 +100,10 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
         draw();
         if(s.phase==='end'){finish();return}
         save();
-      }else view.draw(s);
+      }else{
+        if(s.aim)stepPad.sweep(s.aim);
+        view.draw(s);
+      }
     }
     raf=requestAnimationFrame(tick);
   }
@@ -111,7 +114,7 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
     save();
   }
   canvas.addEventListener('pointerdown',e=>{
-    if(!active()||s.motion||e.button!==0)return;
+    if(!active()||s.motion||s.aim||e.button!==0)return;
     e.preventDefault();
     if(s.phase==='coin'){
       const face=view.hitCoin(e.clientX,e.clientY);
@@ -182,8 +185,9 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
     dialog('Team controls',
       para('<b>Follow YOU.</b> You control the white player with the ball. The star shows a good move.')+
       para('<b>Dribble.</b> Tap one arrow for one bounce. The other players move, then wait for you.')+
-      para('<b>Pass</b> to the green ring or tap a white shirt. Watch out for Red! Look for a shot near the hoop.')+
-      para('<b>Defend.</b> Tap a white shirt to switch. Guard the player with the shield. Tap Hint for a tip.')+
+      para('<b>Pass</b> to the green ring or tap a white shirt. Look for an open teammate near the hoop.')+
+      para('<b>Shoot or Layup.</b> Tap the bar in green, or hold the shot button and let go in green. Close, open shots give you more green.')+
+      para('<b>Defend.</b> Tap a white shirt to switch. Stay close. When Red shoots, tap in green to put your hands up.')+
       row(btn('liveVoice','Voice '+(ui.voice()?'on':'off'))+btn('liveBack','Got it!','primary')),back);
     button('liveBack',back);button('liveVoice',()=>{ui.toggleVoice();help()});
   }

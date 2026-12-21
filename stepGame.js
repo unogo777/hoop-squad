@@ -42,11 +42,11 @@ window.createStepGame=function(n,player,saved,play,random,short){
   // All players use the same eased clock. Resolve the swept paths, not
   // just the end positions. Remove only motion into the contact, so a
   // stationary player holds ground and a glancing runner can slide past.
-  function separatePaths(next){
+  function separatePaths(next,from=p){
     for(let pass=0;pass<8;pass++){
       let changed=false;
       for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
-        const a=p[i],b=next[i],c=p[j],d=next[j];
+        const a=from[i],b=next[i],c=from[j],d=next[j];
         const t=meet(a,b,c,d,body);
         if(t>=1-1e-6)continue;
         const u=mix(a,b,t),v=mix(c,d,t),span=dist(u,v);
@@ -73,8 +73,8 @@ window.createStepGame=function(n,player,saved,play,random,short){
     for(let round=0;round<all.length;round++){
       let stopped=false;
       for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
-        if(meet(p[i],next[i],p[j],next[j],body-.002)>=1)continue;
-        next[i]=copy(p[i]);next[j]=copy(p[j]);stopped=true;
+        if(meet(from[i],next[i],from[j],next[j],body-.002)>=1)continue;
+        next[i]=copy(from[i]);next[j]=copy(from[j]);stopped=true;
       }
       if(!stopped)break;
     }
@@ -104,7 +104,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
   }
   // The same match can switch controls between any two decisions.
   // Keep this preference out of the basketball state and saved positions.
-  let simple=false;
+  let simple=false,timed=false;
   s.screener??=-1;s.outlet??=-1;
   const attack=()=>s.red?red:white,defend=()=>s.red?white:red;
   const own=()=>s.owner===s.user,help=()=>!s.red&&!own();
@@ -160,7 +160,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
   function receive(i){
     clearSupport();
     if(!s.locked&&i<n)control(i);
-    s.owner=i;s.bounces=0;s.pickedUp=s.dribbling=false;s.bouncePhase=0;
+    s.owner=i;s.bounces=0;s.caughtInStride=false;s.pickedUp=s.dribbling=false;s.bouncePhase=0;
     s.hold=0;s.heldClose=0;s.ask=0;s.facing=s.right?1:-1;
     s.startSpot=copy(p[s.user]);s.passReady=false;s.backing=0;
   }
@@ -320,7 +320,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
   function startMotion(kind,duration,to,extra={}){
     clearHint();s.age=0;s.phase=kind;
     if(kind!=='play'&&kind!=='pass')clearSupport();
-    if(to&&kind!=='pass')separatePaths(to);
+    if(to&&kind!=='pass')separatePaths(to,extra.atRelease);
     const from=p.map(copy);
     s.motion={kind,duration,from,to:to||from,receiver:-1,...extra};
     s.v=s.motion.to.map((a,i)=>pt((a.x-p[i].x)/duration,(a.y-p[i].y)/duration));
@@ -976,14 +976,15 @@ window.createStepGame=function(n,player,saved,play,random,short){
   }
   // A layup is a short running finish. The last step cannot cross a body.
   function layupStep(){
-    if(s.locked||!own()||s.pickedUp||!s.bounces||s.clearing)return;
-    const a=p[id],d=dist(a,rim());
+    if(s.locked||s.pickedUp||s.clearing)return;
+    if(!s.bounces&&!(s.caughtInStride&&s.hold===0))return;
+    const a=p[s.owner],d=dist(a,rim());
     if(d>2.7||d<.5)return;
     const b=step(a,rim(),Math.min(.85,d-.35));
-    if(!firstBody(id,b))return b;
+    if(!firstBody(s.owner,b))return b;
   }
   function coach(){
-    if(s.motion)return;
+    if(s.motion||s.phase==='aim')return;
     clearHint();
     if(s.phase==='checkReady'){s.suggestion='primary';return say('Check-ball',checkTip())}
     const tip=(q,msg)=>{
@@ -993,7 +994,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
       say(simple?(own()?'Try Dribble':'Try Cut'):'Try this arrow',msg);
     };
     const shotOK=!s.clearing&&dist(p[id],rim())<(full?4.45:3.55);
-    if(s.phase==='play'&&layupStep()){
+    if(s.phase==='play'&&own()&&layupStep()){
       s.suggestion='primary';return say('At the basket','Tap Layup to finish close to the hoop!');
     }
     if(s.phase==='play'&&own()&&keyUrgent()){
@@ -1075,7 +1076,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
   // Star one playable action without erasing feedback about the last play.
   // The defensive floor marker only appears if the child asks for a hint.
   function suggestAction(){
-    if(!simple||s.motion||s.phase==='end')return;
+    if(!simple||s.motion||s.phase==='end'||s.phase==='aim')return;
     const {mode,message,guardGuide}=s;
     coach();
     s.guardGuide=guardGuide;
@@ -1337,6 +1338,9 @@ window.createStepGame=function(n,player,saved,play,random,short){
     s.passer=from;s.passCount++;
     if(!s.locked&&!s.red)s.passes++;
     receive(to);s.facing=caughtFacing;play('catch');
+    // A cutter can gather straight into a layup on a moving catch. A
+    // stationary catch still needs a dribble before taking a running step.
+    s.caughtInStride=dist(m.from[to],rim())-dist(p[to],rim())>.3;
     if(full)s.front=front(p[to]);
     if(s.clearing&&beyond(p[to])){
       s.clearing=false;ready('Cleared!',s.red?'Red can shoot now.':'Good pass outside. Now attack!');return;
@@ -1400,35 +1404,88 @@ window.createStepGame=function(n,player,saved,play,random,short){
     }
     if(s.sub){say('Substitution',s.sub);s.sub=null}
   }
+  // Width is a fraction of the entire track. A close, open layup gives a
+  // beginner most of a sweep. A defender or an extra metre costs real space.
+  function windowWidth(d,pressure,free){
+    if(free)return .55;
+    if(s.red){
+      // On defence the reward is reversed. A well-positioned hand and a
+      // shooter further from the basket give White more time to contest.
+      return clamp(.105+pressure*.255+Math.min(d,8)*.018,.15,.51);
+    }
+    const open=clamp(.93-.086*d,.085,.86);
+    return Math.max(.05,open*(1-.61*pressure));
+  }
   function shoot(next,free=false){
-    const a=p[s.owner],d=dist(a,rim());
     if(!free&&s.clearing){fault('Clear first','Take the ball outside the arc first.');return}
-    const finish=!free&&layupStep();
-    if(finish)next[id]=finish;
-    // Measure pressure when the shot leaves the hand. A defender running
-    // from far away cannot contest with their final rebounding position.
-    const release=next.slice();
-    if(s.red&&!free)release[id]=step(p[id],next[id],1.65);
-    const {i,level}=pressure(a,release);
+    const a=p[s.owner],finish=!free&&layupStep();
+    // Split the paths at release. A late rebounder can't contest from their
+    // future position. On a layup the last part of the stride is airborne.
+    const atRelease=p.map(copy);
+    if(finish){
+      atRelease[s.owner]=mix(a,finish,.78);
+      next[s.owner]=finish;
+    }
+    if(s.red&&!free)atRelease[id]=step(p[id],next[id],1.65);
+    separatePaths(atRelease);
+    const point=atRelease[s.owner],d=dist(point,rim());
+    const {i,level}=pressure(point,atRelease);
     const value=free?1:(full?2:1)+Number(beyond(a));
     const contest=free?0:level;
-    const chance=free?.754:clamp(.975-(finish?dist(finish,rim()):d)*.071-contest*.36+(s.passCount?.053:0)+(own()?.056:0),.018,.975);
-    s.mark=i;s.contested=contest>.26;s.made=random()<chance;
-    const contact=!free&&(!full||s.front||s.time<=2||s.shotClock<=2)&&
-      dist(release[i],a)<1.86&&!(i===id&&s.guard)&&random()<.065;
-    const challenged=s.red&&!free&&s.guard&&i===id&&s.contested;
+    s.mark=free?-1:i;s.contested=contest>.26;
     const boxing=s.red&&!free&&s.cover==='Box out';
-    s.shot={free,value,contact:contact?i:-1,seconds:.7+clamp(d/16,0,.71),challenged,boxing};
+    s.shot={free,value,layup:!!finish,seconds:.7+clamp(d/16,0,.71),boxing,d,contest};
+    // Red free throws and completely open baskets have no reachable defender.
+    if(timed&&(own()||s.red&&contest>0)){
+      const width=windowWidth(d,contest,free);
+      s.phase='aim';s.age=0;
+      s.aim={atRelease,next,width,value:0,speed:s.red?1.88:1.72};
+      const tight=contest>.42;
+      if(s.red)say('Stop '+s.names[s.owner]+'!',(i===id?'You can reach. ':s.names[i]+' can help. ')+'Tap in green for hands up!');
+      else if(free)say('Free throw','Tap in green for one point. Take your time!');
+      else if(finish)say(tight?'Tough layup':'Layup',tight?'Red is close. Tap in green to finish!':'Tap in green. Watch the knee lift!');
+      else if(tight)say('Guarded shot','Red is close. Tap in the smaller green bar!');
+      else if(d>=6)say('Long shot','Tap in green. Get closer for a bigger target!');
+      else say(d<=2.8?'Close shot':'Open shot','Tap when the white line is in the green bar.');
+      return;
+    }
+    launch(next,atRelease);
+  }
+  function releaseShot(){
+    const {next,atRelease,width,value,speed}=s.aim;
+    // A tap on the right is early when the line is coming back to the left.
+    const early=(value<.5)===(s.age/speed%2<1);
+    s.shot.timing={width,value,early,good:Math.abs(value-.5)<=width/2};
+    s.aim=null;
+    launch(next,atRelease);
+  }
+  function launch(next,atRelease){
+    const {free,value,boxing,layup,d,contest,timing}=s.shot;
+    const i=s.mark,good=timing?.good;
+    // Green rewards the child's timing. A late or early hand still leaves
+    // Red to make the actual shot, including the difficulty of a long try.
+    const chance=free?.754:clamp(.975-d*.071-contest*(timing?.12:.36)+(s.passCount?.053:0)+(own()?.056:0),.018,.975);
+    s.made=timing?(s.red?!good&&random()<chance:good):random()<chance;
+    if(timing&&s.red)s.contested=true;
+    const contact=!free&&!(s.red&&good)&&(!full||s.front||s.time<=2||s.shotClock<=2)&&
+      dist(atRelease[i],atRelease[s.owner])<1.86&&!(i===id&&s.guard)&&random()<.065;
+    const challenged=s.red&&!free&&(timing?good:s.guard&&i===id&&s.contested);
+    s.shot.contact=contact?i:-1;s.shot.challenged=challenged;
     for(const j of all)if(j!==s.owner&&j!==id&&(!free||s.free.left===1&&!s.free.keep)){
       const offset=spot(1-(2.05+(j%3)*.72)/L,.5+(j%2?.122:-.122));
       next[j]=clip(step(next[j],offset,1.24));
     }
     spread(next);
-    if(boxing)say('Box out!','Keep '+s.names[s.assignment]+' behind you. Watch the ball!');
-    else if(challenged)say('Hands up!','You made that shot harder. Watch for the rebound!');
-    else if(finish)say('Layup!',s.names[id]+' takes a step and shoots close to the hoop!');
+    if(timing&&!good)say(timing.early?'Too early!':'Too late!',s.red?'Time your hands with the shot. Watch the rim!':
+      contest>.42?'Pass to an open teammate for more green.':'Try to stop the line inside the green bar.');
+    else if(challenged)say('Hands up!',s.names[i]+' made that shot harder. Watch for the rebound!');
+    else if(boxing)say('Box out!','Keep '+s.names[s.assignment]+' behind you. Watch the ball!');
+    else if(layup)say('Layup!',s.names[s.owner]+' jumps off one foot and reaches for the hoop!');
+    else if(timed&&s.red&&!free)say('Red is open!', 'Stay close to get a hand up next time.');
     else say(free?'Free throw':value+'-point shot',free?'One point from the line.':s.names[s.owner]+' shoots! Watch the rim.');
-    startMotion('shot',.96+Math.min(.44,d*.045),next);play('shoot');
+    const release=layup?.47:.3245;
+    startMotion('shot',layup?1.14:.96+Math.min(.44,d*.045),next,{atRelease,release,layup});
+    play('shoot');
   }
   function rimResult(){
     const shot=s.shot;
@@ -1633,6 +1690,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
   function choices(){
     let primary='',secondary='',centre='',move='';
     switch(s.phase){
+      case 'aim':primary=s.red?'Hands up':s.shot.layup?'Layup':'Shoot';break;
       case 'coin':primary='Heads';secondary='Tails';break;
       case 'choose':primary='First';secondary='Overtime';break;
       case 'tip':primary='Jump';break;
@@ -1660,7 +1718,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
     const dribble=lanes.length?'Dribble':'';
     if(simple&&own())centre='';
     const aim=Array.isArray(s.suggestion)?s.suggestion:null;
-    const points=primary==='Shoot'||primary==='Layup'?(full?2:1)+Number(beyond(p[id])):0;
+    const points=s.phase==='play'&&(primary==='Shoot'||primary==='Layup')?(full?2:1)+Number(beyond(p[id])):0;
     return {primary,secondary,centre,dribble,move,simple,lanes,points,enabled:!s.motion&&s.phase!=='end',
       backcourt:full&&s.front&&own()&&!s.pickedUp&&move&&!s.motion?crossesHalfway:null,
       hint:simple?null:aim,primaryHint:s.suggestion==='primary'||s.passReady&&!s.suggestion,
@@ -1680,6 +1738,10 @@ window.createStepGame=function(n,player,saved,play,random,short){
     suggestAction();
   }
   function choose(action,dx=0,dy=0){
+    if(s.phase==='aim'){
+      if(action==='primary')releaseShot();
+      return;
+    }
     const c=choices();
     if(!c.enabled)return;
     // Selecting a shirt is not a play. Leave the ball, feet and clocks alone.
@@ -1725,6 +1787,12 @@ window.createStepGame=function(n,player,saved,play,random,short){
   }
   function advance(dt){
     s.t+=dt;
+    if(s.phase==='aim'){
+      s.age+=dt;
+      const sweep=s.age/s.aim.speed%2;
+      s.aim.value=sweep>1?2-sweep:sweep;
+      return;
+    }
     if(!s.motion)return;
     const m=s.motion,last=s.age/m.duration;
     s.age+=dt;const k=clamp(s.age/m.duration);
@@ -1734,7 +1802,15 @@ window.createStepGame=function(n,player,saved,play,random,short){
     }
     const f=m.inboundPass?clamp((k-m.release)/(1-m.release)):k;
     const progress=m.cut>0?ease(f*m.cut)/ease(m.cut):ease(f);
-    for(const i of all)p[i]=mix(m.from[i],m.to[i],progress);
+    if(m.atRelease){
+      const before=k<m.release;
+      const a=before?m.from:m.atRelease,b=before?m.atRelease:m.to;
+      // All bodies share the same eased path through take-off and landing.
+      const end=m.layup?.71:1;
+      const t=before?k/m.release:clamp((k-m.release)/(end-m.release));
+      const step=m.layup?(before?t*(1.24-.24*t):t*(2-t)):ease(t);
+      for(const i of all)p[i]=mix(a[i],b[i],step);
+    }else for(const i of all)p[i]=mix(m.from[i],m.to[i],progress);
     if(k<1)return;
     s.motion=null;s.v=all.map(zero);s.guard=false;s.callTime=0;
     switch(m.kind){
@@ -1775,5 +1851,5 @@ window.createStepGame=function(n,player,saved,play,random,short){
       s.suggestion='secondary';advise();
     }else if(!runAhead()&&giveRoom()&&s.suggestion!=='centre')spaceTip();
   }
-  return {state:s,choose,choices,advance,hint:coach,period,clockLabel,setAdvanced};
+  return {state:s,choose,choices,advance,hint:coach,period,clockLabel,setAdvanced,setTiming:enabled=>{timed=enabled}};
 };

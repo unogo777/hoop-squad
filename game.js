@@ -77,8 +77,8 @@
     const tip=(i,text)=>'<div class="tip">'+icon(i)+'<div>'+text+'</div></div>';
     dialog('How to play',
       tip('ball','<b>Play as White.</b> You control whoever has the ball. Tap a Dribble arrow to move, or tap a teammate to pass.')+
-      tip('star','<b>Take your time.</b> The star shows a good move. Look for an open shot. Tap Shoot when you’re ready.')+
-      tip('play','<b>On defence,</b> tap a white shirt to switch players. Stay between the player with the shield and the hoop.')+
+      tip('star','<b>Follow the star.</b> Get open near the hoop for more green. Tap Shoot or Layup, then tap the bar in green!')+
+      tip('play','<b>On defence,</b> tap a white shirt to switch. Stay between Red and the hoop. Tap in green to put your hands up!')+
       tip('cup','<b>After a basket,</b> the team that scores starts again outside the arc in 3v3. In 5v5 the other team throws in.')+
       tip('ball','<b>Play drills.</b> Hold Shoot and let go in green. Earn stars and find more challenges in Badges.')+
       btn('voice',icon(save.voice?'sound':'muted')+' Coach voice '+(save.voice?'on':'off'))+

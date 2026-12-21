@@ -25,13 +25,23 @@ window.createStepPad = function(match, actions) {
       <button id="stepPass"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
       <button id="stepCentre" hidden><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
       <button id="stepAction"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></button>
-    </div>`;
+    </div>
+    <button id="stepMeter" hidden>
+      <span class="meterMain">
+        <span id="meterCue"></span>
+        <span class="meterTrack" aria-hidden="true">
+          <span id="meterGreen"></span><span id="meterLine"></span>
+        </span>
+      </span>
+      <span class="meterAction"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></span>
+    </button>`;
   match.appendChild(pad);
   const get = id => pad.querySelector('#' + id);
   const buttons=get('stepButtons'), dribble=get('stepDribble');
   const primary = get('stepAction'), secondary = get('stepPass'), centre = get('stepCentre');
   const mode = get('stepMode'), message = get('stepMessage');
   const clock = get('stepShotClock'), number = clock.querySelector('b');
+  const meter=get('stepMeter'),zone=get('meterGreen'),needle=get('meterLine'),cue=get('meterCue');
 
   // Keep the pass, call and guard symbols consistent with the free-moving game.
   const ball = '<use href="#i-ball" x="11" width="30" height="30" y="1"/>';
@@ -106,6 +116,56 @@ window.createStepPad = function(match, actions) {
   bind(primary, () => actions.primary());
   bind(secondary, () => actions.secondary());
   bind(centre, () => actions.centre());
+  // A short tap brings up the meter. A held shot works like the drills:
+  // release in green. Capture on the pad because the action row disappears.
+  let hold=null;
+  primary.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||primary.disabled||
+       !['Shoot','Layup','Free shot'].includes(primary.dataset.command))return;
+    e.preventDefault();
+    pad.setPointerCapture(e.pointerId);
+    hold={id:e.pointerId,time:e.timeStamp};
+    actions.primary();
+  });
+  pad.addEventListener('pointerup',e=>{
+    if(hold?.id!==e.pointerId)return;
+    const shoot=e.timeStamp-hold.time>=180;
+    hold=null;
+    if(shoot&&!meter.hidden&&!meter.disabled)actions.primary();
+  });
+  pad.addEventListener('lostpointercapture',e=>{if(e.pointerId===hold?.id)hold=null});
+  meter.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!e.isPrimary||meter.disabled||hold)return;
+    e.preventDefault();
+    actions.primary();
+  });
+  meter.addEventListener('click',e=>{
+    if(!e.detail&&!meter.disabled&&!meter.hidden)actions.primary();
+  });
+  function sweep(timing){
+    const {value,width}=timing;
+    const hit=Math.abs(value-.5)<=width/2;
+    needle.style.left=(value*100)+'%';
+    const green=hit?'1':'0';
+    if(meter.dataset.green!==green)meter.dataset.green=green;
+    text(cue,meter.disabled?(hit?'Great timing!':timing.early?'Too early!':'Too late!'):
+      (hold?'Let go':'Tap')+(hit?' now!':' in green'));
+  }
+  function showMeter(s){
+    const timing=s.aim||(s.phase==='shot'&&s.shot?.timing);
+    meter.hidden=!timing;buttons.hidden=!!timing;
+    if(!timing){hold=null;return}
+    const name=s.red?'Hands up':s.shot.layup?'Layup':'Shoot';
+    meter.disabled=!s.aim;
+    if(meter.dataset.action!==name){
+      meter.dataset.action=name;
+      meter.setAttribute('aria-label',name+' when the line is in green');
+      meter.querySelector('svg').innerHTML=s.red?art.call:art.shoot;
+      text(meter.querySelector('.meterAction span'),name);
+    }
+    zone.style.width=(timing.width*100)+'%';
+    sweep(timing);
+  }
   get('stepRead').addEventListener('click', () => actions.read());
   dribble.querySelector('svg').innerHTML=art.dribble;
   const lanes=Array.from({length:3},(_,i)=>{
@@ -162,8 +222,9 @@ window.createStepPad = function(match, actions) {
   }
   function show(s, choices) {
     const {primaryHint,secondaryHint,enabled}=choices;
+    showMeter(s);
     // Do not change the action layout while the players are moving.
-    if(!s.motion||!buttons.dataset.count){
+    if(!buttons.hidden&&(!s.motion||!buttons.dataset.count)){
       showLanes(choices);
       command(primary, choices.primary, enabled, primaryHint);
       command(secondary, choices.secondary, enabled, secondaryHint);
@@ -190,5 +251,5 @@ window.createStepPad = function(match, actions) {
       clock.classList.toggle('hurry', t <= 5);
     }
   }
-  return {show};
+  return {show,sweep};
 };

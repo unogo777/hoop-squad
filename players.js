@@ -91,6 +91,9 @@
     const kneeX=hipX+17*stride+8*up+8;
     const kneeY=hipY+21-6*up;
     const roll=.78*Math.max(0,-stride)-.18*Math.max(0,stride)+up*.18;
+    bentLeg(s,hipX,hipY,kneeX,kneeY,ankleX,ankleY,roll);
+  }
+  function bentLeg(s,hipX,hipY,kneeX,kneeY,ankleX,ankleY,roll) {
     line(ink,22,hipX,hipY,kneeX,kneeY,ankleX,ankleY);
     line(s.shadow,15,hipX,hipY,kneeX,kneeY,ankleX,ankleY);
     line(s.skin,11,hipX-1,hipY,kneeX-1,kneeY-1,ankleX,ankleY);
@@ -99,6 +102,22 @@
     c.save();c.translate(sockX,sockY);c.rotate(Math.atan2(kneeX-ankleX,ankleY-kneeY));
     line(s.accent,2.5,-6,0,6,0);c.restore();
     shoe(ankleX-Math.sin(roll)*13,ankleY+Math.cos(roll)*13,s,roll,false);
+  }
+  // The far leg drives up with the shooting arm. Its opposite foot
+  // swings through, plants at .19 and pushes off before trailing the hip.
+  function layupLegs(s,bx,by,p,lift,reduced) {
+    const plant=ease(0,.19,p), push=ease(.19,.31,p);
+    const stepUp=reduced?0:4*plant*(1-plant);
+    const trail=ease(.27,.51,p)-ease(.65,.90,p);
+    const knee=ease(.22,.48,p)-ease(.61,.82,p);
+    const load=ease(.05,.22,p)-ease(.22,.43,p);
+    const land=ease(.70,.90,p);
+    bentLeg(s,bx-12,by+143,
+      -15+37*plant-24*push-18*trail-20*land+7*stepUp,by+162-9*stepUp,
+      -23+46*plant-23*push-39*trail-29*land,185-lift-20*stepUp-17*trail,.66*trail);
+    bentLeg(s,bx+12,by+143,
+      23-16*load+28*knee+5*land,by+163-34*knee,
+      24-37*load+11*knee+6*land,185-lift-26*knee-7*load,.34*knee+.22*load);
   }
   function jersey(s,face,number) {
     // Shorts
@@ -340,6 +359,7 @@
     const screen=pose==="screen";
     const s=team[id], phase=t*4.5+id*1.79, wave=reduced||screen?0:Math.sin(phase);
     const p=Math.max(0,Math.min(1,progress));
+    const layup=pose==="layup";
     const shot=pose==="shoot", pass=pose==="pass", defend=pose==="defend", ready=pose==="ready";
     const cheer=pose==="cheer", sad=pose==="sad", dribble=pose==="dribble", catching=pose==="catch";
     const style=celebrations[id];
@@ -357,8 +377,8 @@
     const go=ease(.23,.55,p), wind=ease(0,.23,p)-go;
     const follow=ease(.55,.75,p);
     const hop=cheer&&!reduced?Math.max(0,Math.min(1,(p-.03*style)/.81)):0;
-    const jump=cheer?4*hop*(1-hop):shot?ease(.25,.57,p)-ease(.57,.95,p):contest||tip||rebound?Math.sin(p*Math.PI):0;
-    const lift=(reduced?5:shot?21:cheer&&style===2?17:28)*jump;
+    const jump=layup?ease(.27,.55,p)-ease(.55,.82,p):cheer?4*hop*(1-hop):shot?ease(.25,.57,p)-ease(.57,.95,p):contest||tip||rebound?Math.sin(p*Math.PI):0;
+    const lift=(reduced?5:layup?36:shot?21:cheer&&style===2?17:28)*jump;
     const sway=stance?wave*mix(1.8,7,stance):ready?wave*4:wave*1.8;
     const dip=stance?stance*(guarding?11:8):dribble?5:shot||pass?8*wind:ready?3:0;
     let bx=sway+(shot?-5*go:pass?6*go:dribble?5:running?4:7*reach);
@@ -370,7 +390,12 @@
     // Keep both feet planted as the shoulders drop and the chin follows.
     // Reduced motion holds a complete, still reaction for either team.
     const slump=sad?(reduced?1:.48+.52*ease(.02,.41,p)-.27*ease(.68,1,p)):0;
-    if (sad) {
+    if (layup) {
+      const absorb=ease(.78,.86,p)-ease(.86,1,p);
+      bx=4*jump+(reduced?0:6*wind);
+      by=(reduced?0:9*wind+8*absorb)-lift+3*ease(.86,1,p);
+      tilt=-.035+.15*wind-.19*jump;
+    } else if (sad) {
       by+=9*slump;bx+=3*slump;tilt=.09+.14*slump;stride=3;
     } else if (cheer) {
       tilt=(style===3?.06:-.10)-jump*.054;
@@ -391,7 +416,9 @@
     }
     c.save(); c.translate(x,y); c.scale(face*h/200,h/200); c.translate(0,-200);
     c.lineJoin="round"; c.lineCap="round";
-    if (running) {
+    if (layup) {
+      layupLegs(s,bx,by,p,lift,reduced);
+    } else if (running) {
       runningLeg(s,bx+7,by+141,cycle,swing);
       runningLeg(s,bx-7,by+141,-cycle,-swing);
     } else if (pivot) {
@@ -465,6 +492,20 @@
     } else if (ready) {
       far=[45,111,56,86+wave*4,true,.4];
       near=[-42,117,-51,99-wave*4,true,-.35];
+    } else if (layup) {
+      // Gather with both hands, then scoop outside the cheek. The palm
+      // follows through under the ball as the other arm balances the jump.
+      const extend=go-ease(.62,.94,p), settle=ease(.68,1,p);
+      const balance=ease(.18,.46,p);
+      const scoop=4*extend*(1-extend);
+      ballX=51+17*extend+12*scoop;
+      ballY=114-108*extend+5*wind;
+      far=[43+8*extend+6*scoop+2*settle,125-59*extend-14*settle,
+        ballX+1-6*extend+4*settle,ballY+10+20*extend-38*settle,true,
+        (1.5-.68*ease(.55,.69,p))*extend+.4*settle];
+      near=[-21-28*balance+7*settle,135-19*balance+settle,
+        34-100*balance+15*settle,122+3*balance-26*settle,true,
+        .97-2.54*balance+1.22*settle];
     } else if (shot || pass || catching || pose==="hold") {
       const throwUp=shot?go:0, push=pass?go:reach;
       ballX=51+20*push+6*throwUp+12*Math.sin(throwUp*Math.PI)-wind*5;
@@ -483,7 +524,7 @@
     c.translate(shot?-4*go:-4*high,78+slump*5); c.rotate(tilt+wave*.022); c.translate(0,-78);
     const blink=!reduced&&!screen && (t+id*1.427)%3.81<.10;
     const squeezed=cheer?(style===0||style===2||style===3):sad&&style===2;
-    head(id,s,blink||squeezed,cheer||ready||call||pose==="idle",shot?2*go:boxout?2:2*(raise||high),pose);
+    head(id,s,blink||squeezed,cheer||ready||call||pose==="idle",shot||layup?2*go:boxout?2:2*(raise||high),pose);
     c.restore();
     arm(s,-21+turnShoulder,99+slump*4,...near,true);
     c.restore();

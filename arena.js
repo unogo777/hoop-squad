@@ -313,6 +313,10 @@ window.createArena = function(canvas,park,targets,choose) {
   // The shooter releases at 0.55 of a wind-up lasting 0.59 of the shot.
   // Time the defender's highest reach to that release, then lower the arms.
   const contestEnd=2*.55*.59;
+  function shotFace(s,rim){
+    const start=s.motion?.from[s.owner]??s.p[s.owner];
+    return Math.sign(rim.x-project(start.x,start.y).x)||rim.dir;
+  }
   function pose(s,p,i,ratio){
     const m=s.motion,own=s.owner===i,home=i<s.n,defender=s.red===home;
     const dir=s.red&&full?-1:1;
@@ -467,12 +471,26 @@ window.createArena = function(canvas,park,targets,choose) {
         const f=hands[m.receiver].x>a.x?1:-1;
         arc({x:a.x+f*owner.h*.39,y:a.y-owner.h*.506},hands[m.receiver],(k-.288)/.712,owner.h*.29);
       }
-    }else if(s.phase==='shot'&&k>.3245){
-      const q=(k-.3245)/.6755;
+    }else if(s.phase==='shot'&&k>(m?.release??.3245)){
+      const at=m?.release??.3245,q=(k-at)/(1-at);
       const release={x:owner.x+rim.dir*.29*owner.h,y:owner.y-owner.h*(reduced?.94:1.02)};
-      if(live&&!liveRelease)liveRelease=k<.56?{motion:m,x,y}:{motion:m,...release};
+      if(live&&!liveRelease){
+        if(m.layup){
+          // Sample the exact release pose, including silhouette spacing, even
+          // when a frame is skipped, the screen turns or a shot is resumed.
+          const a=points(m.atRelease,m,at)[s.owner];
+          liveRelease={motion:m,x:a.x+shotFace(s,rim)*a.h*.36,y:a.y-a.h*(reduced?.995:1.15)};
+        }else liveRelease=k<.56?{motion:m,x,y}:{motion:m,...release};
+      }
       rad=mix(r,rim.r*.5,q);
-      arc(live?liveRelease:release,{x:rim.x-(s.made?0:rim.dir*rim.r*.84),y:rim.y},q,Math.min(h*.096,Math.max(12,release.y*.55)));
+      const end={x:rim.x-(s.made?0:rim.dir*rim.r*.84),y:rim.y};
+      if(live&&m.layup){
+        // A soft bank off the square. From behind the rim use a direct scoop.
+        const glass={x:rim.x+rim.dir*rim.r*.98,y:rim.y-rim.r*1.31};
+        if((glass.x-liveRelease.x)*rim.dir<rim.r*.34)arc(liveRelease,end,q,rim.r*.87);
+        else if(q<.65)arc(liveRelease,glass,q/.65,rim.r*.22);
+        else arc(glass,end,(q-.65)/.35,0);
+      }else arc(live?liveRelease:release,end,q,Math.min(h*.096,Math.max(12,release.y*.55)));
     }else if(s.phase==='basket'){
       if(k>.285)return;
       rad=rim.r*.48;x=rim.x;y=rim.y+rad*(10*k+38*k*k);
@@ -623,7 +641,13 @@ window.createArena = function(canvas,park,targets,choose) {
         return {face:i===s.owner?rim.dir:p[i].x<p[s.owner].x?1:-1,pose:i===s.owner?'hold':'ready'};
       }
     }
-    const v=s.v[i],running=Math.hypot(v.x,v.y)>.024;
+    let v=s.v[i];
+    if(s.motion?.atRelease){
+      const m=s.motion,before=k<m.release;
+      const a=(before?m.from:m.atRelease)[i],b=(before?m.atRelease:m.to)[i];
+      v=m.layup&&k>=.71?{x:0,y:0}:{x:b.x-a.x,y:b.y-a.y};
+    }
+    const running=Math.hypot(v.x,v.y)>.024;
     const loose=s.phase==='loose',own=!loose&&s.owner===i,defender=(i<s.n)===s.red;
     const focus=loose&&s.loose?project(s.loose.x,s.loose.y):p[s.owner];
     const dx=(focus?.x??p[i].x)-p[i].x,ballSide=dx>0?1:-1;
@@ -669,12 +693,20 @@ window.createArena = function(canvas,park,targets,choose) {
       }else if(i===to&&k>.57){
         pose='catch';progress=clamp((k-.57)/.43);face=ballSide;
       }else if(own)pose=running?'run':'ready';
+    }else if(s.phase==='aim'&&own){
+      face=shotFace(s,rim);
     }else if(s.phase==='shot'){
+      const {layup,release=.3245}=s.motion;
+      const timing=s.red&&s.shot?.timing;
+      const shift=timing&&!timing.good?(timing.early?-.2:.2):0;
+      const peak=release+shift;
+      const reach=(k-peak)/(k<peak?Math.min(2*peak,contestEnd):contestEnd)+.5;
       if(own){
-        pose=k<.62?'shoot':'ready';progress=clamp(k/.59);
-        face=rim.x>p[i].x?1:-1;
-      }else if(defender&&s.contested&&i===s.mark&&k<contestEnd){
-        pose='contest';progress=k/contestEnd;face=ballSide;
+        progress=clamp(k*.55/release);
+        pose=progress===1?'ready':layup?'layup':'shoot';
+        face=shotFace(s,rim);
+      }else if(defender&&s.contested&&i===s.mark&&reach<1){
+        pose=reach>=0?'contest':running?'slide':'defend';progress=clamp(reach);face=ballSide;
       }else if(defender&&!running&&Math.abs(rim.x-p[i].x)<w*.18){
         pose='boxout';face=dir;
       }
@@ -846,9 +878,10 @@ window.createArena = function(canvas,park,targets,choose) {
       !s.motion&&['play','ready','inbound'].includes(s.phase);
     const carrying=['ready','play','aim'].includes(s.phase)||
       steps&&(s.phase==='inbound'||s.phase==='free')||
-      s.phase==='pass'&&k<(s.motion.release??.19)||s.phase==='shot'&&k<.3245;
+      s.phase==='pass'&&k<(s.motion.release??.19)||s.phase==='shot'&&k<(s.motion.release??.3245);
     const carrier=carrying?s.owner:steps&&checkPlay(s)&&k<.22?s.checker:-1;
-    const assignment=!scored&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
+    const aiming=steps&&s.phase==='aim'&&s.red;
+    const assignment=aiming?s.owner:!scored&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
     const canSwitch=s.red&&!s.locked&&(steps?!s.motion&&['play','inbound','checkReady','free'].includes(s.phase):
       ['play','pass','shot'].includes(s.phase));
     const canPass=!s.red&&s.user===carrier&&!s.motion&&['play','ready','inbound'].includes(s.phase);
@@ -871,9 +904,9 @@ window.createArena = function(canvas,park,targets,choose) {
         ellipse(x,base,xGlow,yGlow,null,ink,width*1.5);
         ellipse(x,base,xGlow,yGlow,null,mint,width);
       }
-      if(i===assignment||i===screen){
+      if(i===assignment||i===screen||aiming&&i===s.mark){
         ellipse(x,base,rx+width*1.2,ry+width*1.2,null,ink,width*1.78);
-        ellipse(x,base,rx+width*1.2,ry+width*1.2,null,i===screen?blue:gold,width);
+        ellipse(x,base,rx+width*1.2,ry+width*1.2,null,i===screen?blue:aiming&&i===s.mark?mint:gold,width);
       }
       ellipse(x,base,rx,ry,me?'#ffdf214f':'#181d673d',ink,width+Math.max(2,unit*3));
       ellipse(x,base,rx,ry,null,tone,width);
