@@ -83,13 +83,24 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     for(const k of ['step','owner','user','x','y','red','green','guard','clear','bounces','pivot','locked','assignment','busy','front'])delete match.dataset[k];
     $('banner').hidden=true;
   }
+  function playerCards(n,badge,current=-1){
+    const cards=roster.slice(0,n).map(([name,num],i)=>{
+      const tag=i===current?'You':badge(i);
+      return '<button class="jersey" id="player'+i+'"'+(i===current?' aria-current="true"':'')+'>'+
+        '<canvas width="300" height="410" aria-hidden="true"></canvas>'+
+        '<span>'+name+' <em>#'+num+'</em></span>'+
+        (tag?'<small>'+tag+'</small>':'')+'</button>';
+    }).join('');
+    return '<div class="roster size'+n+'">'+cards+'</div>';
+  }
+  function bindPlayers(n,choose){
+    roster.slice(0,n).forEach(([,,id],i)=>{
+      const el=$('player'+i).querySelector('canvas');
+      drawKid(el.getContext('2d'),{id,x:150,y:386,h:345,pose:'idle',face:1,t:.75,reduced:true});
+      button('player'+i,()=>choose(i));
+    });
+  }
   function pick(n,steps=s?!!s.steps:true,short=choice(n,true)?.short??true){
-    const list=roster.slice(0,n);
-    const cards=list.map(([name,num],i)=>
-      '<button class="jersey" id="player'+i+'">'+
-      '<canvas width="300" height="410" aria-hidden="true"></canvas>'+
-      '<span>'+name+' <em>#'+num+'</em></span>'+
-      (saved(n,{id:i,steps,short:steps&&short})?'<small>Resume</small>':'')+'</button>').join('');
     dialog('Pick your player',
       '<div class="pickStyle">'+
         '<button id="stepModePick" aria-pressed="'+steps+'">Step by step</button>'+
@@ -97,7 +108,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       (steps?'<div class="moveOptions"><div><strong>'+n+'v'+n+(n===3?' half court':' full court')+'</strong><span id="moveTip">'+moveTip()+'</span></div>'+
         arrowSwitch('advancedPick')+'</div>':
         '<p class="pickTip">'+n+'v'+n+(n===3?' half court':' full court')+' · Use the stick to move. Two dribbles per catch.</p>')+
-      '<div class="roster size'+n+'">'+cards+'</div>'+
+      playerCards(n,id=>saved(n,{id,steps,short:steps&&short})?'Resume':'')+
       (steps?'<div class="pickClock" role="group" aria-label="Game length">'+
         '<button id="regulation" aria-pressed="'+!short+'">Full · '+(n===5?'4 × 10 min':'10 min')+'</button>'+
         '<button id="shortGame" aria-pressed="'+short+'">Practice · '+(n===5?'4 × 1 min':'2 min')+'</button></div>':
@@ -108,13 +119,37 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       switchArrows('advancedPick');
       button('regulation',()=>pick(n,true,false));button('shortGame',()=>pick(n,true,true));
     }
-    list.forEach(([name,num,id],i)=>{
-      const el=$('player'+i).querySelector('canvas');
-      drawKid(el.getContext('2d'),{id,x:150,y:386,h:345,pose:'idle',face:1,t:.75,reduced:true});
-      button('player'+i,()=>launch(n,i,steps,steps&&short));
-    });
+    bindPlayers(n,i=>launch(n,i,steps,steps&&short));
     button('teamMode',()=>launch(n,-1));
     speak(steps?'Pick a player. '+moveTip():'Pick your player on White. Run into space and call for the ball!');
+  }
+  // Restart keeps the court and controls. Leave the paused game intact until a choice is made.
+  function pickRestart(back){
+    const {n,player,steps=false,short=false}=s;
+    const otherSave=id=>id!==player&&saved(n,{id,steps,short});
+    const prompt='Pick your player to start at 0–0.';
+    const teamLabel=player===-1?'Play as the whole team again':'Play as the whole team';
+    dialog('New '+n+'v'+n+' game',para(prompt)+
+      playerCards(n,id=>otherSave(id)?'Saved':'',player)+
+      (!steps?btn('teamMode',teamLabel):'')+btn('restartBack','Back'),back);
+    bindPlayers(n,choose);
+    if(!steps)button('teamMode',()=>choose(-1));
+    button('restartBack',back);
+    speak(prompt);
+    function choose(id){
+      const fresh=()=>launch(n,id,steps,short,true);
+      const previous=otherSave(id);
+      if(!previous){fresh();return}
+      const cancel=()=>pickRestart(back);
+      const who=id===-1?'Your team':roster[id][0];
+      const warning=who+' has a saved game.';
+      const score='White '+Number(previous.us)+' · Red '+Number(previous.them);
+      const question='Replace it with a new game?';
+      dialog('Start over?',para(warning)+para('<b>'+score+'</b>')+para(question)+
+        row(btn('restartBack','Go back')+btn('restartConfirm','Start at 0–0','primary')),cancel);
+      button('restartBack',cancel);button('restartConfirm',fresh);
+      speak(warning+' '+score+'. '+question);
+    }
   }
   function start(n,steps){
     const slot=choice(n,steps);
@@ -266,15 +301,18 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     return '<div class="matchStats">'+count(s.assists,'Assists')+count(s.boards,'Rebounds')+count(s.learned.length,'Plays learnt')+'</div>';
   }
   function finish(){
-    const n=s.n,won=s.us>s.them;
-    const key=storage(n,s.player,s.steps,s.short);
+    const key=storage(s.n,s.player,s.steps,s.short);
     delete memory[key];try{localStorage.removeItem(key)}catch{}
+    results(true);
+  }
+  function results(announce=false){
+    const n=s.n,won=s.us>s.them;
     const lesson=won?'High five your teammates. Say “Good game!”':'Say “Good game!” Every pass helps your team learn.';
     dialog(won?'White wins!':'Good game!',para('White '+s.us+' · Red '+s.them)+stats()+para(lesson)+
       btn('again','Play again','primary')+btn('pickPlayer','Pick a player')+row(btn('other',s.full?'Play 3v3':'Play 5v5')+btn('menu','Home')),home);
     button('pickPlayer',()=>pick(n));
-    button('again',()=>launch(n,s.player,s.steps,s.short,true));button('other',()=>start(n===3?5:3,s.steps));button('menu',home);
-    sfx.play(won?'win':'star');speak(lesson);
+    button('again',()=>pickRestart(results));button('other',()=>start(n===3?5:3,s.steps));button('menu',home);
+    if(announce){sfx.play(won?'win':'star');speak(lesson)}
   }
   function pause(){
     if(!active())return;
@@ -290,7 +328,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       (s.steps?row(btn('rules','Rules')+btn('stepPlays','Playbook')+btn('guided','Guided')):btn('guided','Guided game'))+
       row(btn('menu','Home')+btn('restart','Restart')),resume);
     button('resume',resume);button('menu',home);
-    button('restart',()=>launch(n,s.player,s.steps,s.short,true));
+    button('restart',()=>pickRestart(()=>{hideDialog();pause()}));
     button('pickPlayer',()=>pick(n));
     button('guided',()=>{stop();guided(n)});
     button('howLive',help);

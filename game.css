@@ -177,6 +177,8 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
 .jersey span{width:100%;padding:.36em .1em .45em;background:#fff;color:#141444;font:1.28rem Lilita,sans-serif;white-space:nowrap}
 .jersey em{font:1.07em Bangers,sans-serif;color:#364592}
 .jersey small{position:absolute;top:.28rem;left:.28rem;font:.83rem Lilita,sans-serif;border-radius:2rem;padding:.17rem .47rem;background:#106451;color:white}
+.roster .jersey[aria-current=true]{border-color:#65edd1}
+.jersey[aria-current=true] span,.jersey[aria-current=true] small{background:#65edd1;color:var(--ink)}
 .jersey:active{transform:translateY(.15rem)}
 @media(hover:hover){.jersey:hover{border-color:#fff}}
 #card #teamMode{width:auto;padding-inline:1.45rem;font-size:1.04rem}
