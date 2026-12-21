@@ -49,9 +49,7 @@ window.createPossession = function(n,saved,play,random,playerId){
   function supporting(){return s.locked&&!s.red&&s.owner!==s.player}
   function matchup(){
     const i=s.assignment;
-    if(i===s.owner)return guardSpot();
-    const a=p[i];
-    return clip(toward(stepTo(a,hoop(),.142),p[s.owner],.095));
+    return i===s.owner?guardSpot():coverRunner(i);
   }
   function openLane(r){
     const maxLength=s.red&&full?1.5:1.17;
@@ -428,8 +426,7 @@ window.createPossession = function(n,saved,play,random,playerId){
     return best;
   }
   function guardSpot(i=s.owner){
-    const a=p[i],b=hoop();
-    return clip(stepTo(a,b,Math.min(.18,dist(a,b)*.71)));
+    return slideSpot(i,.18);
   }
   function pressure(){
     const a=p[s.owner],rim=hoop();
@@ -1128,7 +1125,8 @@ window.createPossession = function(n,saved,play,random,playerId){
   }
   function handler(){
     const a=p[s.owner],rim=hoop(),side=s.side;
-    if(supporting()&&s.callTime>0)return callAngle();
+    // A covered call must not pull the passer backwards indefinitely.
+    if(supporting()&&s.callTime>0&&s.t-s.tripStart<10.5)return callAngle();
     if(s.clearing)return pt(.235,.5+side*.22);
     if(full&&face(a.x)<.465)return pt(face(.61),.5+side*.18);
     // Probe the less crowded side, then cross over if the defender slides.
@@ -1144,20 +1142,46 @@ window.createPossession = function(n,saved,play,random,playerId){
     if(pressure().level>.49)return clip(pt(a.x+dir()*.11/scale,a.y+s.driveSide*.232));
     return pt(rim.x-dir()*.085/scale,.5+s.driveSide*.071);
   }
-  function defenceTarget(i){
+  // Read the runner’s last step across the lane. A straight drive should
+  // meet a planted defender, so only lead the sideways component.
+  function slideSpot(j,gap){
+    const a=p[j],rim=hoop(),d=dist(a,rim)||1;
+    const spot=stepTo(a,rim,Math.min(gap,d*.75));
+    const x=(rim.x-a.x)*scale/d,y=(rim.y-a.y)/d;
+    const slide=(x*v[j].y-y*v[j].x*scale)*.16;
+    return clip(pt(spot.x-y*slide/scale,spot.y+x*slide));
+  }
+  // Shade the passing lane without getting pulled behind a cutter.
+  function coverRunner(player){
+    const spot=slideSpot(player,.17),ball=p[s.owner];
+    return stepTo(spot,ball,Math.min(.048,dist(spot,ball)*.07));
+  }
+  // Plant for the stop, then take a short recovery step. A well-timed
+  // crossover can beat this commitment, but the next drive is defended.
+  function recovering(i){
+    return i===s.setGuard&&s.t<s.setUntil+.65;
+  }
+  // Stay with drives and hard cuts. Leave room for a pass to a
+  // teammate who is moving out, or has already beaten their defender.
+  function contain(i,player){
+    const a=p[player],rim=hoop(),d=dist(a,rim);
+    if(dist(a,p[i])>.42||dist(p[i],rim)>d)return false;
+    if(player===s.owner)return s.dribbling&&!recovering(i);
+    const towardRim=(rim.x-a.x)*v[player].x*scale*scale+(rim.y-a.y)*v[player].y;
+    return towardRim>.09*d;
+  }
+  function defenceTarget(i,player,sliding){
     const a=p[s.owner],rim=hoop();
-    const player=s.lanes.find(j=>s.matchups[j]===i);
-    if(full&&face(a.x)<.43){
-      const runner=player===s.owner?a:p[player];
+    // Close out on the wing during the pass, before the dribble starts.
+    if(s.phase==='pass'&&s.motion.receiver===player)return slideSpot(player,.17);
+    // A runner ahead of the ball still needs a basket-side defender.
+    if(full&&face(a.x)<.43&&(s.phase==='pass'||face(p[player].x)<.43)){
+      const runner=p[player];
       return pt(face(Math.max(.49,face(runner.x)+.108)),.5+(runner.y-.5)*.86);
     }
     if(player===s.owner){
-      // Keep a cushion for a drive until the dribbler reaches the guard.
-      const cushion=i===s.setGuard?.076:.226;
-      const spot=s.dribbling?stepTo(a,rim,Math.min(cushion,dist(a,rim)*.71)):guardSpot();
-      // React to a change of direction with a short, beatable delay.
-      spot.y+=Math.sin(s.clock*2.31+i)*.048;
-      return spot;
+      if(recovering(i))return stepTo(a,rim,.076);
+      return s.dribbling?slideSpot(player,.22):guardSpot();
     }
     if(i===s.helping)return stepTo(a,rim,.132);
     const other=p[player];
@@ -1166,18 +1190,18 @@ window.createPossession = function(n,saved,play,random,playerId){
       const distance=dist(a,other);
       if(distance<.51&&i===s.matchups[bestPass()])return stepTo(other,a,.096);
     }
-    const result=stepTo(other,rim,.153);
-    return toward(result,a,.09);
+    return sliding?coverRunner(player):toward(stepTo(other,rim,.153),a,.09);
   }
   function helpDefence(){
     const a=p[s.owner],rim=hoop();
     if(dist(a,rim)>.421||s.clearing||s.phase!=='play'){s.helping=-1;return}
     const main=s.matchups[s.owner];
-    if(s.helping<0&&dist(a,p[main])>.215){
+    const lead=dist(a,rim)-dist(p[main],rim);
+    if(s.helping<0&&(dist(a,p[main])>.23||lead<.04)){
       const options=defence().filter(i=>i!==main&&i!==s.user);
-      if(options.length)s.helping=nearest(options,a);
+      if(options.length)s.helping=nearest(options,stepTo(a,rim,.132));
     }
-    if(dist(a,p[main])<.159)s.helping=-1;
+    if(lead>.093&&dist(a,p[main])<.183)s.helping=-1;
   }
   function resolveBodies(dt,fixed){
     // A defender set squarely in front can hold their ground. Do not turn
@@ -1269,8 +1293,11 @@ window.createPossession = function(n,saved,play,random,playerId){
         }else if(s.runTime>0&&(active||s.red&&passing)){
           goal=s.red?matchRoute():s.runTarget;pace=speed;
           if(!s.red&&dist(goal,p[i])<.04)s.runTime=0;
-        }else if(s.guard&&s.red&&active&&(!s.locked||s.assignment===s.owner)&&dist(a,p[i])<.32){
-          goal=guardSpot();pace=speed*.65;
+        }else if(s.guard&&s.red&&active){
+          const mark=s.locked?s.assignment:s.owner;
+          if(dist(p[mark],p[i])<.35){
+            goal=s.locked?matchup():guardSpot();pace=speed*.86;
+          }
         }
       }else if(passing&&s.motion.receiver===i){
         goal=s.motion.target;pace=.317;
@@ -1285,10 +1312,10 @@ window.createPossession = function(n,saved,play,random,playerId){
         pace=own?(s.clearing?.321:full&&face(a.x)<.51?.306:.25):
           s.cut===i?.329:full&&face(a.x)<.51?.334:.236;
       }else{
-        goal=defenceTarget(i);
-        const fast=full&&face(a.x)<.51;
-        pace=fast?.311:s.red?.215:.209;
-        if(i===s.helping)pace=.271;
+        const player=s.lanes.find(j=>s.matchups[j]===i);
+        const sliding=active&&(i===s.helping||contain(i,player));
+        goal=defenceTarget(i,player,sliding);
+        pace=(sliding||full&&face(a.x)<.51)?.311:s.red?.215:.209;
         if(passing){
           const m=s.motion;
           const q=clamp((s.age/m.duration-m.release)/(1-m.release));
