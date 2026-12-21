@@ -8,8 +8,8 @@
     number:navy, numberEdge:"#ffffff", stripe:navy, accent:navy, piping:navy };
   const red = { shirt:"#fc494c", shade:"#ad2046", hi:"#ff9363", trim:white, boot:"#ff544a",
     number:white, numberEdge:"#ad2046", stripe:white, accent:"#fc494c" };
-  // Nate, Lucas, Sarah, Sam and Ivy keep their practice IDs. Olivia, Nico, Jay,
-  // Mia and Noah join for matches.
+  // Artwork IDs are independent of the order in the player picker.
+  // Nate, Sarah, Lucas, Sam, Ivy, Olivia, Nico, Jay, Mia and Noah.
   const team = [
     { ...home, n:7, skin:"#ffb66d", shadow:"#dc6340", light:"#ffdc91", cheek:"#fa7959", hair:"#201d3d", glint:"#343f89" },
     { ...home, n:4, skin:"#ae5136", shadow:"#713049", light:"#ea8449", cheek:"#e4514b", hair:"#35203d", glint:"#6b3552" },
@@ -489,4 +489,5 @@
     c.restore();
     return {x:x+face*(bx+(pivot?-ballX:ballX))*h/200,y:y+(by+ballY-200)*h/200};
   };
+  window.drawKid.jerseyNumber=id=>team[id].n;
 })();

@@ -6,7 +6,7 @@ window.createArena = function(canvas,park,targets,choose) {
   const bg=document.createElement('canvas'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ink='#121339',cream='#fffada',gold='#ffdf21',mint='#56ffc9';
   const white='#fff',coral='#ff847b',redPlate='#a81638';
-  const ids=[0,1,2,5,6,3,4,7,8,9];
+  const ids=hoopRoster.whiteKits.concat([3,4,7,8,9]);
   const mix=(x,y,k)=>x+(y-x)*k,clamp=x=>Math.max(0,Math.min(1,x));
   let w,h,d,top,bottom,unit,full,rims,baseRims,options,imagesReady=false;
   let zoom=1,zoomX=1,dx=0,dy=0,hotspots;

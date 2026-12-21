@@ -233,7 +233,8 @@ window.createCourt = function (canvas, park, hits) {
       }
       if(made){pose=i>2?'sad':'cheer';progress=clamp(age/1.65)}
       if(i>=3)face=x<cx?-1:1;
-      hands[i]=drawKid(c,{x,y,h:ht,id:i,face,pose,progress,t,reduced});
+      const id=i<3?hoopRoster.whiteKits[i]:i;
+      hands[i]=drawKid(c,{x,y,h:ht,id,face,pose,progress,t,reduced});
     }
     let hand=hands[s.owner],bx=hand.x,by=hand.y,br=r,rot=-.45;
     if(idle&&s.bounce&&!reduced){

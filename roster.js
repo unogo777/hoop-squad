@@ -2,6 +2,9 @@
 // White players also play the half-court drills.
 window.hoopRoster=(()=>{
   const white=['Nate','Lucas','Sarah','Olivia','Nico'];
+  // Character art and its jersey travel together. Saved games use the
+  // roster position, so Lucas and Sarah keep their own progress.
+  const whiteKits=[0,2,1,5,6];
   const red=['Sam','Ivy','Jay','Mia','Noah'];
   const names=n=>white.slice(0,n).concat(red.slice(0,n));
 
@@ -17,6 +20,6 @@ window.hoopRoster=(()=>{
       else if(value&&typeof value==='object')restore(value);
     }
   }
-  return {white,names,restore};
+  return {white,whiteKits,names,restore};
 })();
 if(typeof module!=='undefined')module.exports=window.hoopRoster;

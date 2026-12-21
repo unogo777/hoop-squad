@@ -26,7 +26,10 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     });
   }
   const moveTip=()=>advanced?'Choose a direction for each step.':'Pick an action. Your player moves for you.';
-  const roster=hoopRoster.white.map((name,i)=>[name,[7,4,11,5,6][i],[0,1,2,5,6][i]]);
+  const roster=hoopRoster.white.map((name,i)=>{
+    const id=hoopRoster.whiteKits[i];
+    return [name,drawKid.jerseyNumber(id),id];
+  });
   const pad=createLivePad(match,{down,up,cancel,pass:()=>pass(),read:()=>$('read').click()});
   const stepPad=createStepPad(match,{move:(x,y)=>decide('move',x,y),read:()=>$('read').click(),
     dribble:()=>decide('dribble'),
