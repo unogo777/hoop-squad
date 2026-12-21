@@ -76,8 +76,8 @@
   function showHelp(back){
     const tip=(i,text)=>'<div class="tip">'+icon(i)+'<div>'+text+'</div></div>';
     dialog('How to play',
-      tip('ball','<b>Play as White.</b> You control whoever has the ball. Tap a Dribble arrow to move, or tap a teammate to pass.')+
-      tip('star','<b>Follow the star.</b> Get open near the hoop for more green. Tap Shoot or Layup, then tap the bar in green!')+
+      tip('ball','<b>Play as White.</b> Tap a Dribble arrow to move. Tap Pass for the green ring, or tap a white shirt.')+
+      tip('star','<b>Tap Shoot or Layup.</b> When the white line reaches green, tap the bar or the court. Open shots near the hoop give you more green.')+
       tip('play','<b>On defence,</b> tap a white shirt to switch. Stay between Red and the hoop. Tap in green to put your hands up!')+
       tip('cup','<b>After a basket,</b> the team that scores starts again outside the arc in 3v3. In 5v5 the other team throws in.')+
       tip('ball','<b>Play drills.</b> Hold Shoot and let go in green. Earn stars and find more challenges in Badges.')+
@@ -390,6 +390,19 @@
   });
   home();
   if(document.querySelector('link[rel="manifest"]')&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
-    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
+    // Home Screen apps may resume the previous bundle for days. Pick up
+    // an installed update on the title screen, never in a drill or match.
+    const worker=navigator.serviceWorker;
+    let controller=worker.controller;
+    worker.addEventListener('controllerchange',()=>{
+      const previous=controller;
+      controller=worker.controller;
+      if(previous&&controller&&previous!==controller&&!$('titleScreen').hidden&&!pop.open)location.reload();
+    });
+    worker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+      document.addEventListener('visibilitychange',()=>{
+        if(!document.hidden&&navigator.onLine)reg.update().catch(()=>{});
+      });
+    }).catch(()=>{});
   }
 })();

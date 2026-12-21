@@ -109,13 +109,16 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
   }
   function decide(action,x,y){
     if(!active()||s.motion)return;
+    // A quick double tap on Shoot should leave time to see the meter.
+    if(s.aim&&s.age<.15&&Math.abs(s.aim.value-.5)>s.aim.width/2)return;
     game.choose(action,x,y);draw();
     if(s.phase==='end'){cancelAnimationFrame(raf);finish();return}
     save();
   }
   canvas.addEventListener('pointerdown',e=>{
-    if(!active()||s.motion||s.aim||e.button!==0)return;
+    if(!active()||s.motion||!e.isPrimary||e.button!==0)return;
     e.preventDefault();
+    if(s.aim){decide('primary');return}
     if(s.phase==='coin'){
       const face=view.hitCoin(e.clientX,e.clientY);
       if(face)decide(face==='Heads'?'primary':'secondary');
@@ -185,8 +188,8 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
     dialog('Team controls',
       para('<b>Follow YOU.</b> You control the white player with the ball. The star shows a good move.')+
       para('<b>Dribble.</b> Tap one arrow for one bounce. The other players move, then wait for you.')+
-      para('<b>Pass</b> to the green ring or tap a white shirt. Look for an open teammate near the hoop.')+
-      para('<b>Shoot or Layup.</b> Tap the bar in green, or hold the shot button and let go in green. Close, open shots give you more green.')+
+      para('<b>Pass</b> to the green ring or tap a white shirt. If Red can steal, tap the same teammate again to risk it.')+
+      para('<b>Tap Shoot or Layup</b> to start the bar. When the line reaches green, tap the bar or court. Close, open shots give you more green.')+
       para('<b>Defend.</b> Tap a white shirt to switch. Stay close. When Red shoots, tap in green to put your hands up.')+
       row(btn('liveVoice','Voice '+(ui.voice()?'on':'off'))+btn('liveBack','Got it!','primary')),back);
     button('liveBack',back);button('liveVoice',()=>{ui.toggleVoice();help()});

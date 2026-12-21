@@ -33,7 +33,7 @@ window.createStepPad = function(match, actions) {
           <span id="meterGreen"></span><span id="meterLine"></span>
         </span>
       </span>
-      <span class="meterAction"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span></span>
+      <span class="meterAction"><svg viewBox="0 0 44 32" aria-hidden="true"></svg><span></span><small></small></span>
     </button>`;
   match.appendChild(pad);
   const get = id => pad.querySelector('#' + id);
@@ -100,7 +100,7 @@ window.createStepPad = function(match, actions) {
     start: '<use href="#i-play" x="7" width="30" height="30"/>',
     wait: '<use href="#i-pause" x="7" width="30" height="30"/>'
   };
-  const symbols = {layup:'shoot',throw:'inbound',free:'shoot',tip:'jump',play:'start',go:'start',hold:'wait',steal:'call'};
+  const symbols = {get:'cut',layup:'shoot',throw:'inbound',free:'shoot',tip:'jump',play:'start',go:'start',hold:'wait',steal:'call'};
   let lastButton, release;
   function bind(button, run) {
     button.addEventListener('click', () => {
@@ -116,26 +116,13 @@ window.createStepPad = function(match, actions) {
   bind(primary, () => actions.primary());
   bind(secondary, () => actions.secondary());
   bind(centre, () => actions.centre());
-  // A short tap brings up the meter. A held shot works like the drills:
-  // release in green. Capture on the pad because the action row disappears.
-  let hold=null;
-  primary.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0||primary.disabled||
-       !['Shoot','Layup','Free shot'].includes(primary.dataset.command))return;
-    e.preventDefault();
-    pad.setPointerCapture(e.pointerId);
-    hold={id:e.pointerId,time:e.timeStamp};
-    actions.primary();
-  });
-  pad.addEventListener('pointerup',e=>{
-    if(hold?.id!==e.pointerId)return;
-    const shoot=e.timeStamp-hold.time>=180;
-    hold=null;
-    if(shoot&&!meter.hidden&&!meter.disabled)actions.primary();
-  });
-  pad.addEventListener('lostpointercapture',e=>{if(e.pointerId===hold?.id)hold=null});
+  // The ordinary action click opens the meter, even after a slow tap.
+  // Only a new press stops it. Time that press at contact, before lift-off.
+  const preview=document.createElement('i');
+  preview.className='shotPreview';preview.setAttribute('aria-hidden','true');
+  preview.hidden=true;primary.append(preview);
   meter.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary||meter.disabled||hold)return;
+    if(e.button!==0||!e.isPrimary||meter.disabled)return;
     e.preventDefault();
     actions.primary();
   });
@@ -149,12 +136,12 @@ window.createStepPad = function(match, actions) {
     const green=hit?'1':'0';
     if(meter.dataset.green!==green)meter.dataset.green=green;
     text(cue,meter.disabled?(hit?'Great timing!':timing.early?'Too early!':'Too late!'):
-      (hold?'Let go':'Tap')+(hit?' now!':' in green'));
+      hit?'Tap now!':'Wait for green');
   }
   function showMeter(s){
     const timing=s.aim||(s.phase==='shot'&&s.shot?.timing);
     meter.hidden=!timing;buttons.hidden=!!timing;
-    if(!timing){hold=null;return}
+    if(!timing)return;
     const name=s.red?'Hands up':s.shot.layup?'Layup':'Shoot';
     meter.disabled=!s.aim;
     if(meter.dataset.action!==name){
@@ -163,6 +150,9 @@ window.createStepPad = function(match, actions) {
       meter.querySelector('svg').innerHTML=s.red?art.call:art.shoot;
       text(meter.querySelector('.meterAction span'),name);
     }
+    const points=meter.querySelector('small');
+    points.hidden=s.red;
+    text(points,s.shot.value+(s.shot.value===1?' point':' points'));
     zone.style.width=(timing.width*100)+'%';
     sweep(timing);
   }
@@ -229,8 +219,17 @@ window.createStepPad = function(match, actions) {
       command(primary, choices.primary, enabled, primaryHint);
       command(secondary, choices.secondary, enabled, secondaryHint);
       command(centre, choices.centre, enabled, choices.centreHint);
-      detail(primary,choices.points?choices.points+(choices.points===1?' point':' points'):'');
-      detail(secondary,choices.secondary==='Pass'&&s.passTarget>=0?'to '+s.names[s.passTarget]:'');
+      preview.hidden=!choices.shotWidth;
+      if(choices.shotWidth){
+        preview.style.setProperty('--zone',(choices.shotWidth*100)+'%');
+        primary.setAttribute('aria-label',primary.getAttribute('aria-label')+', tap to aim');
+      }
+      detail(primary,choices.shotWidth?'Tap to aim':'');
+      const pass=choices.secondary==='Pass';
+      secondary.classList.toggle('covered',pass&&s.passTarget<0);
+      const label=pass?(s.passTarget>=0?'to '+s.names[s.passTarget]:'Covered'):'';
+      detail(secondary,label);
+      if(pass)secondary.setAttribute('aria-label',secondary.getAttribute('aria-label')+' '+label);
       buttons.dataset.count=[choices.dribble,choices.primary,choices.secondary,choices.centre].filter(Boolean).length;
     }else{
       for(const key of [...lanes,primary,secondary,centre]){

@@ -520,8 +520,8 @@ window.createArena = function(canvas,park,targets,choose) {
     const x=(clientX-rect.left)*w/rect.width,y=(clientY-rect.top)*h/rect.height;
     const n=players.length/2;
     let best=Infinity,index=-1;
-    // On offence a red shirt is a valid target only if it is the nearest
-    // player. A tap directly on a name always belongs to that player.
+    // A red shirt in front of White must not trigger a pass to the player
+    // behind it. A tap directly on a name always belongs to that player.
     for(let i=0;i<(opponent?players.length:n);i++){
       const a=players[i],rx=Math.max(25,a.h*.475),ry=Math.max(32,a.h*.69);
       const tag=a.caption;
