@@ -83,9 +83,11 @@ window.createStepGame=function(n,id,saved,play,random,short){
     const dx=(b.x-a.x)*L,dy=(b.y-a.y)*W;
     return clamp(((q.x-a.x)*L*dx+(q.y-a.y)*W*dy)/(dx*dx+dy*dy||1));
   };
+  const roster=window.hoopRoster||require('./roster.js');
+  if(saved)roster.restore(saved);
   const s=saved||{
     n,version:1,full,short:!!short,live:true,steps:true,locked:true,player:id,user:id,
-    names:['Kai','Maya','Leo','Zoe','Ben'].slice(0,n).concat(['Sam','Ivy','Jay','Mia','Noah'].slice(0,n)),
+    names:roster.names(n),
     numbers:[],t:0,age:0,turn:0,owner:id,red:false,right:true,p:all.map(zero),v:all.map(zero),
     us:0,them:0,period:1,time:short?(full?60:120):600,shotClock:limit,back:0,front:false,clearing:false,
     ap:null,otFirst:null,teamFouls:[0,0],fouls:all.map(()=>0),bench:[0,0],

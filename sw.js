@@ -1,6 +1,6 @@
 // build.cjs fills the cache version and file list for the published game only.
-const VERSION = 'c005da4e317b779a';
-const FILES = ["./","index.html","game.css","audio.js","players.js","coach.js","court.js","gym.js","arena.js","tactics.js","playbook.js","possession.js","livepad.css","livepad.js","stepPad.js","stepGame.js","stepPad.css","rulebook.js","live.js","matches.js","game.js","game.webmanifest","sources.md","assets/bangers-LICENSE.txt","assets/bangers.woff2","assets/icon.png","assets/icon.svg","assets/lilita-one-LICENSE.txt","assets/lilita-one.woff2","assets/nunito-LICENSE.txt","assets/nunito.woff2","assets/park.webp","assets/poster.webp","assets/title.svg"];
+const VERSION = 'fca4f183383f4f7f';
+const FILES = ["./","index.html","game.css","audio.js","roster.js","players.js","coach.js","court.js","gym.js","arena.js","tactics.js","playbook.js","possession.js","livepad.css","livepad.js","stepPad.js","stepGame.js","stepPad.css","rulebook.js","live.js","matches.js","game.js","game.webmanifest","sources.md","assets/bangers-LICENSE.txt","assets/bangers.woff2","assets/icon.png","assets/icon.svg","assets/lilita-one-LICENSE.txt","assets/lilita-one.woff2","assets/nunito-LICENSE.txt","assets/nunito.woff2","assets/park.webp","assets/poster.webp","assets/title.svg"];
 const scope = self.registration.scope;
 const prefix = 'hoop-squad:' + scope + ':';
 const cacheName = prefix + VERSION;

@@ -8,7 +8,6 @@ window.createMatches = function(ui) {
   const view=createArena($('arena'),$('park'),$('targets'),pick);
   const live=createLiveMatches(ui,view,start,(n,id,back)=>start(n,true,id,back),awardFor,bookItems);
   let returnLive=null;
-  const names=['Kai','Maya','Leo','Zoe','Ben','Sam','Ivy','Jay','Mia','Noah'];
   const mix=(a,b,t)=>a+(b-a)*t;
   const xy=(x,y)=>({x,y});
   const map=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
@@ -106,8 +105,9 @@ window.createMatches = function(ui) {
       camera:0,wrong:0,passes:0,help:false,mode:'',message:'',button:'',result:'',
       routes:[],roles:{},practice,reads:0,stops:0,steals:0
     };
-    s.names=names.slice(0,n).concat(names.slice(5,5+n));
+    s.names=hoopRoster.names(n);
     if(entry&&entry.version===2&&info(entry.play)){
+      hoopRoster.restore(entry);
       Object.assign(s,entry);
       for(const field of ['message','mode','tip','result'])
         if(s[field])s[field]=s[field].replace(/\bBlue\b/g,'White').replace(/\bblue\b/g,'white');

@@ -10,9 +10,11 @@ window.createPossession = function(n,saved,play,random,playerId){
   const toward=(a,b,u)=>pt(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u);
   const stepTo=(a,b,d)=>toward(a,b,Math.min(1,d/Math.max(.0001,dist(a,b))));
   const clip=p=>{p.x=clamp(p.x,full?.042:.061,full?.958:.937);p.y=clamp(p.y,.108,.876);return p};
+  const roster=window.hoopRoster||require('./roster.js');
+  if(saved)roster.restore(saved);
   const s=saved||{
     n,full,live:true,version:1,goal:n*2,us:0,them:0,t:0,age:0,round:0,red:false,
-    names:['Kai','Maya','Leo','Zoe','Ben'].slice(0,n).concat(['Sam','Ivy','Jay','Mia','Noah'].slice(0,n)),
+    names:roster.names(n),
     p:[],v:[],camera:0,baskets:0,assists:0,boards:0,stops:0,steals:0,passes:0,
     made:false,contested:false,motion:null,guard:false,hands:0,turn:0,misses:0,
     banner:'',notice:0,guide:null,hintKid:-1,guideTime:0,mode:'',message:'',learned:[]

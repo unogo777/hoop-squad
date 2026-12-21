@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const icon=id=>'<svg class="icon" aria-hidden="true"><use href="#i-'+id+'"/></svg>';
-  const names=['Kai','Maya','Leo'];
+  const names=hoopRoster.white.slice(0,3);
   const rounds=[
     {name:'First baskets',badge:'Sharp shooter',plays:['warm','open','open'],cards:[0,2]},
     {name:'Share the ball',badge:'Pass master',plays:['open','all','return'],cards:[7,4]},

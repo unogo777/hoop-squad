@@ -3,7 +3,7 @@ window.createCourt = function (canvas, park, hits) {
   'use strict';
   const c = canvas.getContext('2d', {alpha:false}), bg = document.createElement('canvas');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const names = ['Kai','Maya','Leo'], ink='#16163c', yellow='#ffdf23', tau=Math.PI*2;
+  const names = hoopRoster.white.slice(0,3), ink='#16163c', yellow='#ffdf23', tau=Math.PI*2;
   const buttons = names.map((name,i)=>{
     const b=document.createElement('button');
     b.className='hit'; b.dataset.kid=i; hits.append(b); return b;

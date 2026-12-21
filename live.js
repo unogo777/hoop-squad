@@ -26,7 +26,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
     });
   }
   const moveTip=()=>advanced?'Choose a direction for each step.':'Pick an action. Your player moves for you.';
-  const roster=[['Kai',7,0],['Maya',4,1],['Leo',11,2],['Zoe',5,5],['Ben',6,6]];
+  const roster=hoopRoster.white.map((name,i)=>[name,[7,4,11,5,6][i],[0,1,2,5,6][i]]);
   const pad=createLivePad(match,{down,up,cancel,pass:()=>pass(),read:()=>$('read').click()});
   const stepPad=createStepPad(match,{move:(x,y)=>decide('move',x,y),read:()=>$('read').click(),
     dribble:()=>decide('dribble'),

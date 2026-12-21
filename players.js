@@ -8,7 +8,7 @@
     number:navy, numberEdge:"#ffffff", stripe:navy, accent:navy, piping:navy };
   const red = { shirt:"#fc494c", shade:"#ad2046", hi:"#ff9363", trim:white, boot:"#ff544a",
     number:white, numberEdge:"#ad2046", stripe:white, accent:"#fc494c" };
-  // Kai, Maya, Leo, Sam and Ivy keep their practice IDs. Zoe, Ben, Jay,
+  // Nate, Lucas, Sarah, Sam and Ivy keep their practice IDs. Olivia, Nico, Jay,
   // Mia and Noah join for matches.
   const team = [
     { ...home, n:7, skin:"#ffb66d", shadow:"#dc6340", light:"#ffdc91", cheek:"#fa7959", hair:"#201d3d", glint:"#343f89" },
@@ -170,7 +170,7 @@
       line(s.glint,6,-43,50,-49,59); line(s.glint,5,-57,65,-61,74);
       line(s.shirt,6,-53,56,-43,65); line(s.shirt,6,39,68,47,60);
     } else if (i===5) {
-      // Zoe's high ponytail.
+      // Olivia's high ponytail.
       path("M-29 26C-48 26 -35 75 -74 73Q-65 64 -67 52Q-78 4 -43 5Q-27 4 -23 20Z",s.hair,4);
       path("M-34 13Q-62 2 -61 44Q-55 17 -34 13M-44 23Q-52 27 -56 49Q-49 33 -44 38Z",s.glint);
       oval(-33,19,7,13,s.accent,3,.44);
@@ -217,7 +217,7 @@
       line(s.accent,4,-26,25,-19,34);
       line(s.accent,4,-21,21,-14,30);
     } else if (i===6) {
-      // Ben's swept quiff and cropped sides.
+      // Nico's swept quiff and cropped sides.
       path("M-32 48Q-47 30 -38 17Q-29 2 -11 6Q3 -7 31 0L26 5L45 4Q42 19 34 22L42 29Q28 30 12 22Q-13 18 -21 39L-25 52Z",s.hair,4);
       path("M-36 32Q-34 11 -8 11Q4 2 25 3L17 10L32 10Q20 17 0 16Q-22 16 -36 32Z",s.glint);
       path("M-36 22Q-26 5 -11 9Q-1 1 11 1",null,3,"#ffab60");

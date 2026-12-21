@@ -48,7 +48,7 @@ Pick one question per game. Let your child point to a player and try an idea. Th
 - **“How many defenders are back?”** With two runners against one defender, spread out. If the defender stops the ball, pass. If they stay with the runner, take the open shot. [FIBA’s fast-break diagrams](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-mini-basketball-eng.pdf#page=43)
 - **“Who needs help?”** Run back to protect your hoop. If a dribbler gets past a teammate, step across to help. Return to your player when your teammate catches up. [Basketball Australia’s team drills](https://www.australia.basketball/news/4246422/new-parents-guide-to-the-first-weeks-of-training)
 
-After a miss, give credit for the play. Try “I saw you find Maya when she was free. Good pass!”
+After a miss, give credit for the play. Try “I saw you find Lucas in the open. Good pass!”
 
 ## Rules in the game
 

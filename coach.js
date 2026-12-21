@@ -1,13 +1,14 @@
 // Correct choice first. Shuffle a copy for display so the answer key stays intact.
 (() => {
+  const [,wing,third]=hoopRoster.white;
   const drills = "https://www.australia.basketball/news/4246422/new-parents-guide-to-the-first-weeks-of-training";
   const rules = "https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf";
   window.coachPlays = [
     {
       title: "Find a teammate",
-      question: "You’re guarded. Maya has space. What gives the team a better shot?",
-      choices: ["Pass to Maya", "Shoot over the defender"],
-      good: "You spotted Maya! Your pass gives her room for an easy shot.",
+      question: `You’re guarded. ${wing} has space. What gives the team a better shot?`,
+      choices: [`Pass to ${wing}`, "Shoot over the defender"],
+      good: `You spotted ${wing}! Your pass set up an easy shot.`,
       retry: "A defender can block your shot. Who has room to shoot?",
       source: drills
     },
@@ -21,26 +22,26 @@
     },
     {
       title: "Lift a teammate",
-      question: "Leo misses a shot and looks sad. What could you say?",
-      choices: ["“Good try, Leo! Keep going!”", "“Let me shoot next time.”"],
-      good: "You cheered for Leo even when he missed. That can help him try again.",
+      question: `${third} misses a shot and looks sad. What could you say?`,
+      choices: [`“Good try, ${third}! Keep going!”`, "“Let me shoot next time.”"],
+      good: `You cheered for ${third} after a miss. That can help a teammate try again.`,
       retry: "Everyone misses sometimes. What would you like to hear after a miss?",
       source: "https://raisingchildren.net.au/school-age/play-media-technology/active-play/sport-positive-attitude"
     },
     {
       title: "Double dribble",
-      question: "You stop dribbling and hold the ball in both hands. Leo is open. Now what?",
-      choices: ["Pass to Leo", "Start dribbling again"],
+      question: `You stop dribbling and hold the ball in both hands. ${third} is open. Now what?`,
+      choices: [`Pass to ${third}`, "Start dribbling again"],
       good: "Nice pass! Once you finish a dribble, look for a pass or a shot.",
       retry: "Starting another dribble now is a double dribble. Look for your teammate.",
       source: rules + "#page=30"
     },
     {
       title: "Find space",
-      question: "You pass to Maya. Where can you go to get a pass back?",
-      choices: ["Run to an open spot", "Stand right next to Maya"],
-      good: "Now Maya has room to move and a teammate to pass to!",
-      retry: "Standing too close brings your defender to Maya. Look for space.",
+      question: `You pass to ${wing}. Where can you go to get a pass back?`,
+      choices: ["Run to an open spot", `Stand right next to ${wing}`],
+      good: `Now ${wing} has room to move and a teammate to pass to!`,
+      retry: `Standing too close brings your defender to ${wing}. Look for space.`,
       source: drills
     },
     {
