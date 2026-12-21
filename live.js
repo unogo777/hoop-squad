@@ -311,7 +311,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
         para('<b>Pass</b> to the teammate in the green ring or tap a white shirt. Tap Shoot when you’re close.')+
         para('<b>Call</b> asks for a pass to you. Green means call now. Cut to get open or Stay to give a teammate room.')+
         para('<b>Blocked?</b> Pass to the green ring or dribble past the blue ring. Your teammate stands still to slow Red down.')+
-        para('<b>Guard</b> the player with the shield. Tap Hint to see where to stand. Deny blocks a pass. Help stops a drive. Close puts your hands up. Steal risks a foul.')+
+        para('<b>Guard</b> the shield. Deny covers the dotted pass. If they run behind you, tap Match up. Protect the hoop, Help on a drive or Box out for a rebound. Steal risks a foul.')+
         row(btn('liveVoice','Voice '+(ui.voice()?'on':'off'))+btn('liveBack','Got it!','primary')),back);
       button('liveBack',back);button('liveVoice',()=>{ui.toggleVoice();help()});return;
     }
@@ -320,7 +320,7 @@ window.createLiveMatches=function(ui,view,guided,practice,awardFor,bookItems){
       para('<b>Blocked?</b> Pass to the green ring or dribble past the teammate standing still in the blue ring.')+
       para('<b>Two-dribble challenge</b> · Take up to two bounces. Then pivot on one foot.')+
       para('<b>Pass</b> or tap a white shirt. Red can catch it! Hold Shoot and release in green.')+
-      para((s.locked?'<b>Match up</b> follows the gold shield. Green means you’re in position.':'<b>Switch</b> defenders.')+' Hold Guard in a passing lane to steal.')+
+      para((s.locked?'<b>Match up</b> follows the gold shield. Green means you’re in position.':'<b>Switch</b> defenders.')+' Hold Guard to cover a passing lane.')+
       '<p class="fine">Hint slows play. Use arrows to move, X for the small button and Space for the big one.</p>'+
       row(btn('liveVoice','Voice '+(ui.voice()?'on':'off'))+btn('liveBack','Got it!','primary')),back);
     button('liveBack',back);button('liveVoice',()=>{ui.toggleVoice();help()});

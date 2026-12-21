@@ -14,9 +14,17 @@ The full clock uses [FIBA’s 2026 basketball rules](https://assets.fiba.basketb
 
 Both formats include interceptions, fouls, bonus free throws, rebounds, the 3-second key and closely guarded counts. Footwork is automatic. Trying to restart a gathered dribble turns the ball over. Player locations approximate foot position. Contact, substitutions and elapsed time are simplified. Tournament administration, coach time-outs, video reviews, misconduct sanctions and rare referee rulings are outside this simulation.
 
+### Playing defence together
+
+- **“Where can Red pass?”** Find the ball and the player wearing the shield. Tap Deny to cover the dotted line. Red might take a dribble or look for another teammate. Praise your child for taking away an easy pass. See [Jr. NBA’s advice for under-11 defenders](https://jr.nba.com/faq/defense/) and [USA Basketball’s passing tips](https://www.usab.com/news/2014/01/6-tips-to-polish-your-teams-passing).
+- **“Who just ran behind you?”** A player can cut towards the hoop when you block the pass. Tap Match up to run with them. [Jr. NBA’s Starter practice](https://jr.nba.com/basketball-practice-plans/starter/page/9/) pairs denial with the back cut.
+- **“Who can stop that drive?”** Help when your teammate gets beaten. Look for the shield after a switch. When a shot goes up, Box out gives your team space for the rebound. See [USA Basketball on help defence](https://www.usab.com/news/2014/01/4-steps-to-a-smothering-defense) and [Jr. NBA on rebounding](https://jr.nba.com/rebounding/).
+
 ## Free play and guided drills
 
 These games use two points for every basket and no game clock. Team stars, passing goals and a larger green zone for open shots are practice incentives.
+
+In the Free play two-dribble drill, Red looks for another pass or a shot if a lane is covered. A trapped passer can try to lead a teammate into space away from a defender. Both teams can chase a loose ball. See [USA Basketball on passing away from the defence](https://www.usab.com/news/2014/01/3-tips-for-passing-with-touch).
 
 ## Coaching a match together
 

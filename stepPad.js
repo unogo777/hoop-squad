@@ -63,6 +63,17 @@ window.createStepPad = function(match, actions) {
     stop: '<path d="M16 2H28L36 10V22L28 30H16L8 22V10Z" fill="#ff584c" stroke="currentColor" stroke-width="3"/>'+line('M16 16H28'),
     stay: '<g fill="#fff" stroke="currentColor" stroke-width="2.8"><rect x="9" y="2" width="10" height="19" rx="5"/><rect x="25" y="2" width="10" height="19" rx="5"/></g>'+line('M13 26V28M30 26V28M6 31H38'),
     deny: '<use href="#i-ball" x="10" width="24" height="24" y="4"/><circle cx="22" cy="16" r="14.4" fill="none" stroke="currentColor" stroke-width="3"/>'+line('M12 6L32 26'),
+    protect: `<g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M5 8H29L24 26H10Z" fill="white"/>
+      <path d="M7 9L23 25M26 9L10 25" stroke-width="2"/>
+      <rect x="2" y="2" width="30" height="6" rx="2" fill="#ff7540"/>
+      <path d="M30 6L42 10V17Q42 25 30 30Q18 25 18 17V10Z" fill="#2e6be5"/>
+      <path d="M22 13L30 10V26Q22 22 22 17Z" fill="#73e9ff" stroke="none"/></g>`,
+    box: '<use href="#i-ball" x="11" y="0" width="22" height="22"/>' +
+      `<g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="white">
+      <path d="M10 30V26L3 19V7Q7 4 8 10L9 16L12 18Q16 16 18 21L19 30Z"/>
+      <path d="M34 30V26L41 19V7Q37 4 36 10L35 16L32 18Q28 16 26 21L25 30Z"/>
+      <path d="M9 16L15 21M35 16L29 21" stroke-linecap="round"/></g>`,
     help: '<path d="M22 1L36 6V15Q36 24 22 31Q8 24 8 15V6Z" fill="#f7feff" stroke="currentColor" stroke-width="2.5"/>'+line('M16 15H28M22 9V21'),
     close: line('M3 15H14M8 9L14 15L8 21M41 15H30M36 9L30 15L36 21')+
       '<path d="M22 4L30 7V16Q30 24 22 28Q14 24 14 16V7Z" fill="#4480ff" stroke="currentColor" stroke-width="2.5"/>',

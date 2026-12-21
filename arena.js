@@ -683,18 +683,35 @@ window.createArena = function(canvas,park,targets,choose) {
     if(pose==='drive'||pose==='dribble')progress=clamp(s.bouncePhase??0);
     return {face,pose,progress,still:pose==='call'&&!running};
   }
+  function passLane(a,b){
+    if(!a||!b||a===b)return;
+    const angle=Math.atan2(b.y-a.y,b.x-a.x),dist=Math.hypot(b.x-a.x,b.y-a.y);
+    // Stop the dots at the players' floor rings, even on a diagonal pass.
+    const edge=1/Math.hypot(Math.cos(angle)/.46,Math.sin(angle)/.135);
+    const u=Math.max(.75,unit),start=a.h*edge+5*u,end=dist-b.h*edge-5*u;
+    if(end<=start)return;
+    const path=[[start,0],[end,0]];
+    c.save();c.translate(a.x,a.y);c.rotate(angle);
+    c.setLineDash([2*u,12*u]);
+    line(path,ink,6*u);line(path,cream,3.4*u);
+    c.restore();
+  }
   function guideSpot(s,p,spot){
     const from=p[s.user],to=project(spot.x,spot.y);
-    const r=Math.max(16,from.h*.23),angle=Math.atan2(to.y-from.y,to.x-from.x);
+    const angle=Math.atan2(to.y-from.y,to.x-from.x);
+    let r=Math.max(16,from.h*.23);
     let dist=Math.hypot(to.x-from.x,to.y-from.y);
     if(dist<r)return;
-    // Keep the destination marker clear of faces.
-    for(let i=0;i<5&&dist>r*3;i++){
-      if(!p.some(a=>Math.abs(to.x-a.x)<a.h*.205+r&&
-        Math.abs(to.y-a.y+a.h*.73)<a.h*.215+r))break;
-      dist-=r*.57;
+    // A short slide upcourt can put the marker on the child's own
+    // face. Shrink it and tuck it down the same path toward their feet.
+    const onFace=()=>p.some(a=>Math.abs(to.x-a.x)<a.h*.22+r&&
+      Math.abs(to.y-a.y+a.h*.74)<a.h*.22+r);
+    for(let i=0;i<13&&onFace()&&dist>r*.85;i++){
+      if(dist<r*4)r=Math.max(10,r*.8);
+      dist=Math.max(r*.85,dist-r*.52);
       to.x=from.x+dist*Math.cos(angle);to.y=from.y+dist*Math.sin(angle);
     }
+    if(onFace())return;
     c.save();c.translate(from.x,from.y);c.rotate(angle);
     if(dist>r*3.6){
       const path=[[r*1.85,0],[dist-r*1.32,0]];
@@ -816,7 +833,9 @@ window.createArena = function(canvas,park,targets,choose) {
     if(steps)markCourt(s,rim);
     for(const r of baseRims){paintRim(c,r,r===rim?dip:0,false);paintRim(c,r,0,true)}
     if(scored)celebrate(rim,k);
-    const spot=steps?s.red&&!s.motion&&s.phase==='play'&&s.guardGuide:s.guide;
+    const defending=steps&&s.red&&!s.motion&&s.phase==='play';
+    if(defending&&s.showLane===true)passLane(p[s.owner],p[s.assignment]);
+    const spot=steps?defending&&s.guardGuide:s.guide;
     const guide=spot&&guideSpot(s,p,spot);
     const screen=!s.red&&s.owner===s.user&&s.phase==='play'?s.screener:-1;
     const blue='#69caff';

@@ -54,7 +54,8 @@ window.createPossession = function(n,saved,play,random,playerId){
     return clip(toward(stepTo(a,hoop(),.142),p[s.owner],.095));
   }
   function openLane(r){
-    return (!s.clearing||outside(r.to))&&r.gap>.12&&r.space>.155&&r.len>.185&&r.len<1.17;
+    const maxLength=s.red&&full?1.5:1.17;
+    return (!s.clearing||outside(r.to))&&r.gap>.12&&r.space>.155&&r.len>.185&&r.len<maxLength;
   }
   function available(){
     return safePass(s.user);
@@ -383,18 +384,19 @@ window.createPossession = function(n,saved,play,random,playerId){
     }
     return {under,gap,space,len,to};
   }
-  // A green marker promises a clear throw now. Check the visible lane as
-  // well as the lead pass, including where moving defenders can meet it.
+  // Check the visible lane as well as the lead pass, including where moving
+  // defenders can meet it. Red can also throw a long full-court outlet.
   function safePass(i,r=route(i)){
     if(i===s.screener||!openLane(r)||s.clearing&&!outside(p[i]))return false;
     const from=p[s.owner];
-    for(const j of red){
-      if(dist(p[j],p[i])<.155||lane(from,p[i],j)<.125)return false;
+    for(const j of defence()){
+      const margin=s.red&&j===s.user&&s.guard?.15:.125;
+      if(dist(p[j],p[i])<.155||lane(from,p[i],j)<margin)return false;
       const t=clamp(projection(from,r.to,p[j]));
       const arrival=(.276+Math.min(.605,r.len*.47))*(.19+.81*t);
       const future=clip(pt(p[j].x+v[j].x*arrival,p[j].y+v[j].y*arrival));
       const q=toward(from,r.to,clamp(projection(from,r.to,future)));
-      if(dist(future,q)<.125)return false;
+      if(dist(future,q)<margin)return false;
     }
     return true;
   }
@@ -407,6 +409,8 @@ window.createPossession = function(n,saved,play,random,playerId){
       if(safeOnly&&!safePass(i,r))continue;
       if(supporting()&&i===s.user&&s.calledAt!=null&&!safePass(i,r))continue;
       const advance=dist(a,rim)-dist(to,rim);
+      // A string of safe sideways passes can strand Red in the backcourt.
+      if(safeOnly&&s.red&&full&&s.t-s.tripStart>10.5&&dist(a,rim)>.77&&advance<.08)continue;
       let value=Math.min(.36,space)*1.8+Math.min(.225,gap)*1.7-
         len*.34+advance*(full&&face(a.x)<.49?1.02:.52);
       if(gap<.085)value-=1.5;
@@ -473,8 +477,9 @@ window.createPossession = function(n,saved,play,random,playerId){
       else if(inside)credit('box','Box out','You held the inside spot. '+next);
     }
   }
-  function pass(to){
+  function pass(to,target){
     if(s.phase!=='play'||!all.includes(to)||to===s.owner)return;
+    target??=lead(to);
     s.intercept=false;s.intended=to;
     // Give credit for a real court read, only once the pass is caught.
     s.passPlay='';
@@ -490,7 +495,7 @@ window.createPossession = function(n,saved,play,random,playerId){
       if(s.locked&&!myBall()&&!(to===s.user&&s.passPlay==='give'))s.passPlay='';
       s.lastSide=y-.5;s.passDistance=d;
     }
-    const target=lead(to),a=p[s.owner],length=dist(a,target);
+    const a=p[s.owner],length=dist(a,target);
     const origin=stepTo(a,target,Math.min(.045,.21*length));
     setPhase('pass',.276+Math.min(.605,length*.47),to);
     Object.assign(s.motion,{origin,target,release:.19,direct:to>=n&&!s.red,
@@ -688,6 +693,7 @@ window.createPossession = function(n,saved,play,random,playerId){
       if(s.red)tell('Shot!','Guard close, then move in for the rebound.',1);
       else tell(s.names[s.owner]+' shoots!','Move in for the rebound.',1);
       s.made=s.roll<(.84-.3*clamp(d)-level*.41);
+      if(s.red&&full&&d>.87)s.made=s.roll<Math.max(.015,.48-(d-.87)*.8-level*.41);
       if(s.red&&mark===s.user&&s.guard&&level>.62){s.made=false;s.denied=true}
     }else tell(d<.255?'Layup':'Shot!','Follow the ball to the hoop.',1);
   }
@@ -855,14 +861,40 @@ window.createPossession = function(n,saved,play,random,playerId){
     if(!['play','ready','pass'].includes(s.phase))return;
     advice(true);
   }
-  // Each AI ball handler reads the defence after each bounce. When help comes across,
-  // reward the open runner. A clean lane can turn into a quick finish.
+  // With no direct outlet, pivot and try to lead a runner away from
+  // their defender. A rushed pass into space can become a loose ball.
+  function escapePass(){
+    const a=p[s.owner],rim=hoop();
+    let best=null;
+    for(const i of red)if(i!==s.owner){
+      for(const radius of [.12,.205,.29])for(let j=0;j<12;j++){
+        const q=clip(pt(p[i].x+radius*Math.cos(j*Math.PI/6)/scale,p[i].y+radius*Math.sin(j*Math.PI/6)));
+        const {gap,len,space}=route(i,a,q);
+        if(len<.18)continue;
+        const reach=.317*(.276+Math.min(.605,len*.47));
+        const advance=dist(a,rim)-dist(q,rim);
+        const score=Math.min(gap,.18)*4+Math.min(space,.2)-Math.max(0,dist(p[i],q)-reach)*3+
+          (gap<.1?-3:0)+(s.clearing?(outside(q)?.65:0)-q.x*.48:advance*(s.t-s.tripStart>8?1.6:.54))-len*.21;
+        if(!best||score>best.score)best={i,q,score,gap};
+      }
+    }
+    if(best&&(best.gap>.12||s.t-s.pickTime>2.55)){
+      pass(best.i,best.q);
+      tell('Tight defence!','Red passed into space. Watch the runner!',1.45);
+    }
+  }
+  // Each AI ball handler reads the defence after each bounce. When help
+  // comes across, reward the open runner.
   function attackAI(){
     const a=p[s.owner],rim=hoop(),d=dist(a,rim),{level}=pressure();
-    const to=bestPass(),r=route(to);
-    const laneOpen=r.gap>.102,inside=dist(r.to,rim);
-    const ahead=inside<d-.11,free=laneOpen&&r.space>.177;
+    const to=bestPass(s.red),r=to<0?null:route(to);
+    const laneOpen=r&&r.gap>.102,ahead=r&&dist(r.to,rim)<d-.11;
+    const free=laneOpen&&r.space>.177;
     const gathered=s.pickedUp&&s.t-s.pickTime>.33;
+    // Do not let a string of emergency outlets loop in the backcourt.
+    // Late in the possession take the long shot instead of retreating.
+    if(s.red&&full&&gathered&&s.t-s.tripStart>18&&(!ahead||d<.9))return shoot(false);
+    if(s.red&&!r&&(s.clearing||d>.77)&&s.pickedUp&&s.t-s.pickTime>1.75)return escapePass();
     if(supporting()&&s.callTime>0){
       if(available()){
         // Release while the cutter is still open. The pass animation
@@ -875,6 +907,7 @@ window.createPossession = function(n,saved,play,random,playerId){
     }
     if(supporting()&&s.hold<1.28&&d>.28)return;
     if(s.clearing){
+      if(!r)return;
       if(s.hold>.69&&outside(r.to)&&(laneOpen||gathered))pass(to);
       else if(gathered&&s.t-s.pickTime>1.14)pass(to);
       return;
@@ -883,18 +916,20 @@ window.createPossession = function(n,saved,play,random,playerId){
     const long=s.t-s.tripStart>10.5||s.passCount>=4;
     const ready=s.hold>s.nextAI||gathered||s.bounces>0&&s.bouncePhase>.8;
     const quickLook=d<.29&&level<.43;
-    const cut=to===s.cut&&r.space>.14&&ahead&&laneOpen;
+    const cut=laneOpen&&to===s.cut&&r.space>.14&&ahead;
     if(quickLook&&s.hold>1.06){shoot(false);return}
     if(!long&&(cut||free&&(ahead||level>.58))&&s.hold>.94){pass(to);return}
     if(!ready)return;
     if(long&&d<.87){shoot(false);return}
     if(full&&face(a.x)<.49||d>.77){
-      if((ahead&&laneOpen)||gathered||s.hold>2.6)pass(to);
+      if(r&&(ahead&&laneOpen||gathered||s.hold>2.6))pass(to);
       return;
     }
     if(!long&&laneOpen&&(level>.65||d>.50&&ahead||s.strategy===1&&!s.passCount)){
       pass(to);return;
     }
+    // Give a cutter time to get free before settling for a contested shot.
+    if(!r&&gathered&&s.t-s.pickTime<.85)return;
     if(d<.43&&level<.53||long&&d<.68||gathered||s.hold>2.54){
       if(!long&&free&&d>.34&&level>.46)pass(to);
       else shoot(false);
@@ -1025,8 +1060,10 @@ window.createPossession = function(n,saved,play,random,playerId){
       clip(pt(face(sideX+.188/scale),a.y+side*.31)),
       clip(pt(face(sideX+.27/scale),.50+side*.16))];
     if(!s.pickedUp&&gettingDenied)choices.push(pt(face(full?.838:.76),.5+side*.12));
+    if(s.clearing)choices.push(pt(.22,.5),pt(.41,.5+side*.32));
     let max=-Infinity,chosen=base;
     for(const q of choices){
+      if(s.clearing&&!outside(q))continue;
       let room=1,gap=1,friend=1;
       for(const j of defence()){
         room=Math.min(room,dist(p[j],q));gap=Math.min(gap,lane(a,q,j));
@@ -1045,7 +1082,8 @@ window.createPossession = function(n,saved,play,random,playerId){
     const slot=s.lanes.indexOf(i);
     const side=slot===1||slot===3?-1:slot===0?(a.y<.5?1:-1):1;
     if(s.clearing){
-      return pt(slot%2?.22:.334,.5+.29*side);
+      const wing=pt(slot%2?.22:.334,.5+.29*side);
+      return s.red&&s.pickedUp?support(i,wing):wing;
     }
     if(full&&depth<.51){
       // A wing comes back to help a teammate trapped in the backcourt.
