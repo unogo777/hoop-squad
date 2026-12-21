@@ -154,7 +154,7 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
 /* Choose a player. Use the same jersey and character as the match. */
 #popup:has(.roster){width:min(94vw,47rem)}
 #popup:has(.size3){width:min(92vw,34rem)}
-#card:has(.roster){gap:.86rem;padding:1.22rem 1.3rem}
+#card:has(.roster){gap:.68rem;padding:1.12rem 1.3rem}
 .pickStyle{display:flex;gap:.28em;width:min(98%,26rem);padding:.26em;background:#0e103d;border-radius:1em}
 .pickStyle button{flex:1;min-height:44px;color:#f5f7ff;font:1.14rem Lilita,sans-serif;padding:.41em .2em;border-radius:.72em}
 .pickStyle [aria-pressed=true]{color:#151339;background:linear-gradient(#fff876,#ffb928);box-shadow:inset 0 .12em #fffca6,inset 0 -.13em #f18817}
@@ -181,7 +181,19 @@ dialog::backdrop{background:#080c37a8;backdrop-filter:blur(5px);-webkit-backdrop
 .jersey[aria-current=true] span,.jersey[aria-current=true] small{background:#65edd1;color:var(--ink)}
 .jersey:active{transform:translateY(.15rem)}
 @media(hover:hover){.jersey:hover{border-color:#fff}}
-#card #teamMode{width:auto;padding-inline:1.45rem;font-size:1.04rem}
+#card #teamMode{width:min(100%,32rem);min-height:48px;gap:.52em;padding:.43em .75em .55em;font-size:1.12rem;text-align:left;
+ background:linear-gradient(#197684,#0e586b);box-shadow:inset 0 .12em #5fe9da,inset 0 -.16em #103653,0 .18em var(--ink)}
+#teamMode .icon{flex:none;font-size:1.3em}
+#teamMode span{color:#fff58c;white-space:nowrap}
+#teamMode small{max-width:18em;border-left:2px solid #a6f6ff70;padding-left:.8em;font:.79em/1.15 Nunito,sans-serif;text-wrap:balance}
+@media (max-aspect-ratio:6/5),(max-height:740px){
+ #card:has(.moveOptions) .jersey canvas{max-height:26vh}
+}
+@media(max-width:560px){
+ #card #teamMode{font-size:1rem}
+ #teamMode .icon{display:none}
+ #teamMode small{font-size:.83em}
+}
 #card .pickTip{color:#eef1ff}
 .teams span:first-child{background:linear-gradient(#fff,#e8ebff);color:var(--ink);text-shadow:none}
 @media(max-width:700px){

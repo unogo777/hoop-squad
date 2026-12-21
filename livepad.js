@@ -179,9 +179,10 @@ window.createLivePad = function(match, actions) {
       (s.phase === 'pass' && s.motion?.receiver !== s.user));
     showDribbles(s,playing);
     const active = playing || aiming || (defence && (s.phase === 'pass' || s.phase === 'shot'));
-    if (canAct !== active || canPass !== playing) {
+    const canSwitch = defence && !locked && active;
+    if (canAct !== active || canPass !== (playing || canSwitch)) {
       canAct = active;
-      canPass = playing;
+      canPass = playing || canSwitch;
       action.setAttribute('aria-disabled', !canAct);
       pass.setAttribute('aria-disabled', !canPass);
     }

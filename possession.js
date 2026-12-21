@@ -324,6 +324,8 @@ window.createPossession = function(n,saved,play,random,playerId){
   }
   if(!saved)restart(false,true);
   else{
+    // Earlier team games could save the last defender's assignment after a switch.
+    if(!s.locked&&s.red&&s.matchups)s.assignment=s.matchups.indexOf(s.user);
     if(!Array.isArray(s.learned))s.learned=[];
     if(!Number.isFinite(s.tripStart))s.tripStart=s.t-s.clock;
     if(!Number.isFinite(s.bounces)){
@@ -544,7 +546,7 @@ window.createPossession = function(n,saved,play,random,playerId){
       if(s.passPlay==='extra')credit('extra','One more pass','That extra pass created space to shoot!');
       if(s.passPlay==='break')credit('break','Two on one','Great pass ahead! Finish the break.');
     }else if(s.locked)guardTip();
-    else tell('Close out','Red passed! Switch or cover the cutter.',1.7);
+    else tell('Close out','Red passed! Tap a white shirt to switch or stay with your player.',1.7);
     checkClear();
     if(s.clearing&&myBall())tell('Clear the ball','Go left behind the arc before you shoot.');
   }
@@ -643,7 +645,7 @@ window.createPossession = function(n,saved,play,random,playerId){
   function teammate(id=-1,stick=pt()){
     if(id===s.user||s.red&&id>=n)return;
     wake();
-    if(s.phase!=='play')return;
+    if(s.phase!=='play'&&!(s.red&&!s.locked&&['pass','shot'].includes(s.phase)))return;
     if(s.locked&&!myBall()){
       if(id<0)makeRun();
       return;
@@ -655,8 +657,9 @@ window.createPossession = function(n,saved,play,random,playerId){
         id=choices.find(i=>i!==s.user);
       }
       if(!white.includes(id))return;
-      s.user=id;
-      clearHelp();play('tap');tell('Switch','You’re '+s.names[id]+'. Stay between Red and the hoop.',1.65);
+      s.user=id;s.assignment=s.matchups.indexOf(id);
+      s.inPosition=false;s.positionTime=0;
+      clearHelp();play('tap');tell('Switch','You’re '+s.names[id]+'. Guard '+s.names[s.assignment]+' near the gold shield.',1.65);
       return;
     }
     if(id<0){
@@ -799,7 +802,7 @@ window.createPossession = function(n,saved,play,random,playerId){
   }
   function advice(show){
     if(supporting()){offBallTip(show);return}
-    if(s.locked&&s.red){guardTip(show);return}
+    if(s.red&&(s.locked||s.assignment!==s.owner)){guardTip(show);return}
     const a=p[s.owner],rim=hoop(),d=dist(a,rim);
     let target=null,kid=-1,mode,message;
     if(s.red){
@@ -1297,9 +1300,9 @@ window.createPossession = function(n,saved,play,random,playerId){
           goal=s.red?matchRoute():s.runTarget;pace=speed;
           if(!s.red&&dist(goal,p[i])<.04)s.runTime=0;
         }else if(s.guard&&s.red&&active){
-          const mark=s.locked?s.assignment:s.owner;
+          const mark=s.assignment;
           if(dist(p[mark],p[i])<.35){
-            goal=s.locked?matchup():guardSpot();
+            goal=matchup();
             // From behind, take the same shoulder route as Match Up.
             // Steering still takes priority over this short Guard assist.
             if(dist(p[i],hoop())>dist(p[mark],hoop()))goal=matchRoute(goal);
@@ -1375,7 +1378,7 @@ window.createPossession = function(n,saved,play,random,playerId){
     s.cutTime-=dt;if(s.cutTime<=0)s.cut=-1;
     if(s.phase==='play')dribble(dt,stick);
     move(dt,stick);
-    if(s.red&&s.locked&&(s.phase==='play'||s.phase==='pass'))trackGuard(dt);
+    if(s.red&&(s.locked||s.assignment!==s.owner)&&(s.phase==='play'||s.phase==='pass'))trackGuard(dt);
     if(s.phase==='play'){
       s.clock+=dt;s.hold+=dt;
       checkClear();

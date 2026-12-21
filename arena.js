@@ -848,7 +848,9 @@ window.createArena = function(canvas,park,targets,choose) {
       steps&&(s.phase==='inbound'||s.phase==='free')||
       s.phase==='pass'&&k<(s.motion.release??.19)||s.phase==='shot'&&k<.3245;
     const carrier=carrying?s.owner:steps&&checkPlay(s)&&k<.22?s.checker:-1;
-    const assignment=!scored&&s.locked&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
+    const assignment=!scored&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
+    const canSwitch=s.red&&!s.locked&&(steps?!s.motion&&['play','inbound','checkReady','free'].includes(s.phase):
+      ['play','pass','shot'].includes(s.phase));
     const canPass=!s.red&&s.user===carrier&&!s.motion&&['play','ready','inbound'].includes(s.phase);
     const open=callOpen(s)&&s.locked&&!s.red&&!s.motion&&s.user!==s.owner&&['ready','play'].includes(s.phase);
     const hands=[],roles=[];
@@ -927,9 +929,9 @@ window.createArena = function(canvas,park,targets,choose) {
       const a=p[i],me=i===s.user,handler=i===carrier&&!me,away=i>=s.n;
       if(scored&&!me&&i!==s.owner)continue;
       const shield=i===assignment,name=me?'YOU':i===screen?'Screen':s.names[i];
-      // In 5v5, keep tappable white names during a pass decision. Elsewhere
+      // In 5v5, keep tappable white names when passing or switching. Elsewhere
       // show only the players involved in this play or named by the coach.
-      if(full&&!me&&!handler&&!shield&&!free(i)&&i!==screen&&!(canPass&&!away)&&
+      if(full&&!me&&!handler&&!shield&&!free(i)&&i!==screen&&!((canPass||canSwitch)&&!away)&&
         !jumpers?.includes(i)&&i!==s.motion?.receiver&&i!==s.owner&&
         !s.message?.includes(name)&&!s.mode?.includes(name))continue;
       const spot=jumpers?.includes(i)?{x:a.x,y:a.y+a.h*.21}:
