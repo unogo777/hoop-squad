@@ -75,7 +75,20 @@
   padding:.13em 0 .22em;
 }
 #stepDribble .laneTitle svg{width:1.53em;height:1.07em;max-height:none;color:#151236;filter:none}
+#stepDribble .laneTitle:after{
+  content:"Hold to see";font:.72em/1 Lilita,sans-serif;letter-spacing:.01em;
+  color:#eee7ff;margin-left:.36em;padding-left:.58em;border-left:.12em solid #b9abf5;
+}
 #dribbleLanes{display:flex;gap:clamp(5px,.73vw,12px);flex:1;min-height:0}
+#dribbleLanes button,#stepPass.receiver{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#stepButtons button.looking{outline:3px solid #fff;outline-offset:2px}
+#stepButtons:has(.looking) .laneTitle:after{content:"Slide off to cancel";color:#ffe84c}
+#stepButtons #stepPass.receiver small{
+  background:#56ffc9;border:.13em solid #101339;padding:.06em .46em .09em;
+  border-radius:1.1em;text-shadow:none;margin-top:.08em;
+}
+#stepButtons #stepPass.receiver svg{max-height:34%}
+#stepButtons #dribbleLanes button.diagonal span{font-size:clamp(12px,min(1.53vw,2.1vh),25px)}
 #dribbleLanes button{
   border-radius:.51em;font-size:clamp(21px,3.18vmin,42px);
   gap:.05em;border-width:.095em;min-height:44px;
@@ -198,6 +211,9 @@
 @media(max-width:650px){
   #stepButtons button.wide span{font-size:.71em}
   #stepDribble{padding-inline:.2rem}
+  #stepDribble .laneTitle:after{display:none}
+  #stepButtons #dribbleLanes button.diagonal span{font-size:clamp(10px,2.52vw,15px)}
+  #stepButtons #stepPass.receiver small{padding-inline:.26em}
   #dribbleLanes button span{font-size:clamp(11px,2.96vw,15px)}
   #dribbleLanes button svg{width:1.14em}
   #dribbleLanes button.suggested:before,#dribbleLanes button.suggested:after{font-size:.76em}

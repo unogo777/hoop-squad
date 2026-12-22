@@ -42,7 +42,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
   // All players use the same eased clock. Resolve the swept paths, not
   // just the end positions. Remove only motion into the contact, so a
   // stationary player holds ground and a glancing runner can slide past.
-  function separatePaths(next,from=p){
+  function separatePaths(next,from=p,straight=-1){
     for(let pass=0;pass<8;pass++){
       let changed=false;
       for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
@@ -58,8 +58,10 @@ window.createStepGame=function(n,player,saved,play,random,short){
         if(closing<1e-6)continue;
         const fraction=(1-t)*(va+vb)/closing;
         const slide=(q,m)=>pt(clamp(q.x-nx*m/L,.001,.999),clamp(q.y-ny*m/W,.001,.999));
-        if(va>0)next[i]=slide(b,va*fraction);
-        if(vb>0)next[j]=slide(d,-vb*fraction);
+        // A defender can shorten the selected bounce. Don't let the slide
+        // correction steer the child into a different direction instead.
+        if(va>0)next[i]=i===straight?mix(a,b,1-fraction):slide(b,va*fraction);
+        if(vb>0)next[j]=j===straight?mix(c,d,1-fraction):slide(d,-vb*fraction);
         // A dribbler moving along halfway can plant at contact instead
         // of being steered back over the line by the automatic slide.
         if(s.front&&i===s.owner&&front(a)&&front(b)&&!front(next[i]))next[i]=u;
@@ -320,7 +322,8 @@ window.createStepGame=function(n,player,saved,play,random,short){
   function startMotion(kind,duration,to,extra={}){
     clearHint();s.age=0;s.phase=kind;
     if(kind!=='play'&&kind!=='pass')clearSupport();
-    if(to&&kind!=='pass')separatePaths(to,extra.atRelease);
+    if(to&&kind!=='pass')separatePaths(to,extra.atRelease,
+      kind==='play'&&extra.dribble&&own()&&simple&&!s.locked?id:-1);
     const from=p.map(copy);
     s.motion={kind,duration,from,to:to||from,receiver:-1,...extra};
     s.v=s.motion.to.map((a,i)=>pt((a.x-p[i].x)/duration,(a.y-p[i].y)/duration));
@@ -922,11 +925,11 @@ window.createStepGame=function(n,player,saved,play,random,short){
     if(s.outlet>=0&&s.outlet!==s.passTarget){s.outlet=-1;s.passTarget=clearPass()}
     if(s.screener>=0){
       s.suggestion=s.screenDir;
-      return say('Screen!',simple?'Use the screen. Dribble past the blue ring.':'Tap the green arrow to go around the blue ring.');
+      return say('Screen!',simple?screenTip():'Tap the green arrow to go around the blue ring.');
     }
     if(s.roller>=0&&!s.clearing)return say('Nice move!',s.names[s.roller]+' slowed Red down. Look up for a pass or drive.');
     if(s.outlet>=0&&title!=='Dribble ended'&&s.heldClose<2)
-      return say('Help is here!',s.names[s.outlet]+' got open. Tap Pass or tap their shirt.');
+      return say('Help is here!',s.names[s.outlet]+' got open. Tap Pass or their green name.');
     if(own()&&title==='Lane blocked'&&s.passTarget<0)msg='Step sideways to get around the defender.';
     if(title==='Find space'&&help()&&(s.passReady||runAhead()))return advise();
     if(title)say(title,msg);else advise();
@@ -952,27 +955,50 @@ window.createStepGame=function(n,player,saved,play,random,short){
   }
   // The coach and the controls share one ranked list. Check the entire
   // bounce against both teams. A defender may still slide over as we move.
+  function directionName(dx,dy){
+    return [dy<0?'up':dy>0?'down':'',dx<0?'left':dx>0?'right':''].filter(Boolean).join(' ');
+  }
+  function screenTip(){
+    return 'Go '+directionName(...s.screenDir)+'. '+s.names[s.screener]+' blocks Red for you.';
+  }
   function dribbleLanes(){
     if(!own()||s.motion||s.phase!=='play'||s.pickedUp||s.shotClock<=1||s.time!==null&&s.time<=1)return [];
     const a=p[id],hoop=rim(),options=[],range=dist(a,hoop);
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(dx||dy){
-      const b=direction(a,dx,dy,dribbleStep);
+      let b=direction(a,dx,dy,dribbleStep);
       if(out(b)||s.front&&!front(b)||firstBody(id,b))continue;
+      const screen=s.screener>=0&&dx===s.screenDir[0]&&dy===s.screenDir[1];
+      // Resolve the very same moving defenders and teammates as a real
+      // bounce, without advancing the clocks or consuming a random roll.
+      if(simple&&!s.locked){
+        const next=p.map(copy),m={dribble:true};
+        if(screen)m.usedScreen=s.screener;
+        next[id]=b;
+        reactToMove(next,m);
+        separatePaths(next,p,id);
+        b=next[id];
+        if(dist(a,b)<.48)continue;
+      }
       const cross=full&&!s.front&&front(b);
       if(full&&!s.front&&s.back>=7&&(!cross||s.back+(.5-a.x)/(b.x-a.x)>8))continue;
       const distance=dist(b,hoop),gain=range-distance;
       if(paint(b)&&s.laneTime[id]>2&&gain<=0)continue;
       if(!full&&!s.clearing&&!beyond(b)&&s.backing>=3&&dx<=0&&gain>=-.02)continue;
       const gap=Math.min(...red.map(i=>dist(mix(a,b,segment(a,b,p[i])),p[i])));
-      const screen=s.screener>=0&&dx===s.screenDir[0]&&dy===s.screenDir[1];
       const bonus=screen?20:s.clearing&&beyond(b)?5:cross?1.3:0;
       const cost=(s.clearing?-distance:distance)-bonus+Math.max(0,1.63-gap)+
-        (full&&!s.front&&face(b.x)<=face(a.x)?4:0);
+        (full&&!s.front&&face(b.x)<=face(a.x)?4:0)+Math.max(0,dribbleStep*.65-dist(a,b));
       const label=screen?'Screen':s.clearing&&beyond(b)?'Clear':cross?'Cross':
         !s.clearing&&gain>dribbleStep*.7?'Drive':!s.clearing&&gain<-.8?'Back up':'Wide';
-      options.push({b,cost,dx,dy,label});
+      options.push({b,cost,dx,dy,label,direction:directionName(dx,dy)});
     }
-    return options.sort((a,b)=>a.cost-b.cost).slice(0,3);
+    options.sort((a,b)=>a.cost-b.cost);
+    // Prefer forward or lateral routes to a retreat when crossing midcourt.
+    if(full&&!s.front&&!s.locked){
+      const forward=options.filter(o=>face(o.b.x)>=face(a.x));
+      if(forward.length>=2)return forward.slice(0,3);
+    }
+    return options.slice(0,3);
   }
   // A layup is a short running finish. The last step cannot cross a body.
   function layupStep(){
@@ -1000,7 +1026,10 @@ window.createStepGame=function(n,player,saved,play,random,short){
     if(s.phase==='play'&&own()&&keyUrgent()){
       s.suggestion='primary';return say('Quick shot','Tap Shoot before 3 seconds in the key.');
     }
-    if(s.phase==='play'&&own()&&!s.clearing&&(shotOK||s.shotClock<=2||s.time!==null&&s.time<1.5)){
+    if(s.phase==='play'&&own()&&!s.clearing&&(s.shotClock<=3||s.time!==null&&s.time<=1.5)){
+      s.suggestion='primary';return say('Shot clock!','Tap Shoot before time runs out.');
+    }
+    if(s.phase==='play'&&own()&&!s.clearing&&shotOK){
       s.suggestion='primary';return say('Look at the rim','Tap Shoot. Close shots are easier.');
     }
     if(s.phase==='play'&&own()&&full&&!s.front&&s.back>=3&&s.passTarget>=0&&front(p[s.passTarget])){
@@ -1009,7 +1038,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
     }
     if(s.phase==='play'&&own()&&s.screener>=0&&dribbleLanes()[0]?.label==='Screen'){
       return tip(direction(p[id],...s.screenDir,dribbleStep),
-        simple?'Dribble past the blue ring. Your teammate blocks Red.':'Dribble past the blue ring. The screen slows your defender.');
+        simple?screenTip():'Dribble past the blue ring. The screen slows your defender.');
     }
     const bestMate=s.passTarget??-1;
     const passAhead=bestMate>=0&&dist(p[bestMate],rim())<dist(p[id],rim())-1.6;
@@ -1068,10 +1097,11 @@ window.createStepGame=function(n,player,saved,play,random,short){
       if(bestMate<0)return say('Tight defence','Tap Get open. Let a teammate cut for the ball.');
       return say('Pass around Red','Tap Pass to send it to '+s.names[s.hintKid]+'.');
     }
-    const why={Cross:'Dribble across halfway before 8 seconds.',Drive:'Dribble through the gap towards the hoop.',
-      Wide:'Go wide to get around Red.','Back up':'Back up to make room for a pass.'};
-    tip(best.b,s.clearing?'Dribble past the green line before you shoot.':
-      simple?why[best.label]||'Dribble into space.':'Go around Red. Attack the '+arrow()+' hoop.');
+    const go='Go '+best.direction;
+    const why={Cross:' to cross halfway.',Drive:' towards the hoop.',
+      Wide:' to get around Red.','Back up':' to make room for a pass.'};
+    tip(best.b,s.clearing?go+(beyond(best.b)?' to clear the green line.':' towards the green line.'):
+      simple?go+(why[best.label]||' into space.'):'Go around Red. Attack the '+arrow()+' hoop.');
   }
   // Star one playable action without erasing feedback about the last play.
   // The defensive floor marker only appears if the child asks for a hint.
@@ -1080,21 +1110,24 @@ window.createStepGame=function(n,player,saved,play,random,short){
     const {mode,message,guardGuide}=s;
     coach();
     s.guardGuide=guardGuide;
-    if(s.mode==='Quick shot'||s.mode==='At the basket')return;
+    if(s.mode==='Quick shot'||s.mode==='At the basket'||s.mode==='Shot clock!')return;
     if(mode==='Cross halfway'&&own()&&!s.locked){
       const left=Math.ceil(8-s.back);
       const move=s.suggestion==='secondary'&&s.passTarget>=0?'Pass to '+s.names[s.passTarget]+'.':
-        Array.isArray(s.suggestion)&&dribbleLanes()[0]?.label==='Cross'?'Tap Cross to get past halfway.':'';
+        Array.isArray(s.suggestion)?'Go '+directionName(...s.suggestion)+(dribbleLanes()[0]?.label==='Cross'?' to cross halfway.':' towards halfway.'):'';
       if(move)return say(mode,move+' '+left+(left===1?' second left.':' seconds left.'));
       return;
     }
-    const update=s.phase==='play'&&(['Your ball','Look up','Tight defence','Get open','Open shot','Frontcourt','You’re open!'].includes(mode)||
+    const update=s.phase==='play'&&(['Your ball','Try Dribble','Shot clock!','Look up','Tight defence','Get open','Open shot','Frontcourt','You’re open!'].includes(mode)||
       s.red&&(mode==='Cleared!'||s.showLane&&!['Pass covered!','Back cut!','Good switch!'].includes(mode)));
     if(mode==='Help is here!'&&s.outlet>=0&&s.suggestion!=='secondary'){
       return say(mode,s.names[s.outlet]+' got open. '+(s.suggestion==='primary'?
         'You’re close enough to shoot too!':'Try a dribble or pass to your teammate.'));
     }
-    if(mode==='Screen!'&&s.suggestion==='primary')return;
+    if(mode==='Screen!'){
+      if(Array.isArray(s.suggestion)&&s.screener>=0&&dribbleLanes()[0]?.label==='Screen')say(mode,screenTip());
+      return;
+    }
     if(!update&&!/arrow|choose a direction|Step sideways|Orange means/.test(message))say(mode,message);
   }
   function setAdvanced(enabled){
@@ -1219,7 +1252,8 @@ window.createStepGame=function(n,player,saved,play,random,short){
       if(outside.length||dribbleLanes().length||s.locked)safe=outside;
     }
     if(full&&!s.front&&!inbound&&(s.back>=3||!s.locked)){
-      const ahead=safe.filter(i=>front(next[i])&&s.back+tracePass(i,next,false).seconds<8);
+      safe=safe.filter(i=>s.back+tracePass(i,next,false).seconds<8-1e-6);
+      const ahead=safe.filter(i=>front(next[i]));
       if(ahead.length)return passChoice(next,ahead);
       if(!s.locked){
         const forward=safe.filter(i=>face(next[i].x)>face(p[id].x));
@@ -1232,8 +1266,8 @@ window.createStepGame=function(n,player,saved,play,random,short){
   function checkPass(to){
     if(!white.includes(to)){
       riskyTarget=-1;
-      say('We’re White!',s.passTarget>=0?'Tap Pass for '+s.names[s.passTarget]+', or tap a white shirt.':
-        'Look for a white shirt. Red is the other team.');
+      say('We’re White!',s.passTarget>=0?'Tap Pass or the green name for '+s.names[s.passTarget]+'.':
+        'Tap a white name to choose your teammate.');
       return false;
     }
     if(simple&&!s.locked&&to!==riskyTarget){
@@ -1724,14 +1758,17 @@ window.createStepGame=function(n,player,saved,play,random,short){
       }
       s.facing=Math.sign(next[s.owner].x-a.x)||s.facing;
     }
+    reactToMove(next,m,hit);
+    s.dribbling=m.dribble;
+    startMotion('play',.65,next,m);
+  }
+  function reactToMove(next,m,hit){
     const plant=m.dribble&&(!own()||!hit)&&!m.fault&&!m.contact&&cutOffDrive(next,m);
     respond(next,1,own()&&!m.dribble);
     if(plant)next[m.cutOff]=plant;
     // The player who stopped a drive holds their position for this beat.
     if(hit&&own())next[hit.who]=copy(p[hit.who]);
     if(own()&&s.screener<0&&!(s.roller>=0&&!hit))helpHandler(next,m,hit);
-    s.dribbling=m.dribble;
-    startMotion('play',.65,next,m);
   }
   const crossesHalfway=(dx,dy)=>!front(direction(p[id],dx,dy,dribbleStep));
   function choices(){

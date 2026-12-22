@@ -158,6 +158,7 @@ window.createStepPad = function(match, actions) {
   }
   get('stepRead').addEventListener('click', () => actions.read());
   dribble.querySelector('svg').innerHTML=art.dribble;
+  let options=[];
   const lanes=Array.from({length:3},(_,i)=>{
     const btn=document.createElement('button');
     btn.id='lane'+i;
@@ -166,20 +167,62 @@ window.createStepPad = function(match, actions) {
     get('dribbleLanes').appendChild(btn);
     return btn;
   });
-  function showLanes(choices){
+  // A quick tap still plays immediately. Holding one button reveals only
+  // that path. Dragging away before lift-off cancels without spending a turn.
+  function previewOnPress(btn,route){
+    let pointer=null,canceled=false;
+    function inside(e){
+      const r=btn.getBoundingClientRect();
+      return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+    }
+    function show(active){
+      btn.classList.toggle('looking',active);
+      actions.preview?.(active?route():null);
+    }
+    btn.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||btn.disabled)return;
+      canceled=false;
+      if(!route())return;
+      pointer=e.pointerId;
+      btn.setPointerCapture(pointer);
+      show(true);
+    });
+    btn.addEventListener('pointermove',e=>{
+      if(e.pointerId===pointer)show(inside(e));
+    });
+    function end(e){
+      if(e.pointerId!==pointer)return;
+      pointer=null;
+      canceled=e.type!=='pointerup'||!inside(e);
+      show(false);
+    }
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(type,end);
+    btn.addEventListener('click',e=>{
+      if(canceled&&e.detail)e.stopImmediatePropagation();
+      canceled=false;
+    },true);
+  }
+  lanes.forEach((btn,i)=>previewOnPress(btn,()=>options[i]));
+  previewOnPress(secondary,()=>secondary.classList.contains('receiver')?{pass:true}:null);
+  function showLanes(s,choices){
     const best=choices.lanes[0];
-    const ordered=choices.lanes.slice().sort((a,b)=>a.dy-b.dy||a.dx-b.dx);
+    // Put left-going choices on the left. For a fan of three drives
+    // in one direction, keep up, straight and down in that order.
+    options=choices.lanes.slice().sort((a,b)=>a.dx-b.dx||a.dy-b.dy);
     dribble.hidden=!best;
     lanes.forEach((btn,i)=>{
-      const lane=ordered[i];
+      const lane=options[i];
       btn.hidden=!lane;
       if(!lane){btn.disabled=true;btn.classList.remove('suggested');return}
       const {dx,dy,label}=lane;
       btn.dataset.dx=dx;btn.dataset.dy=dy;
-      btn.querySelector('path').setAttribute('transform','rotate('+Math.atan2(dx,-dy)*180/Math.PI+' 18 18)');
-      text(btn.querySelector('span'),label);
-      const dir=[dy<0?'up':dy>0?'down':'',dx<0?'left':dx>0?'right':''].filter(Boolean).join(' and ');
-      update(btn,'Dribble '+dir+', '+label,choices.enabled,lane===best&&choices.dribbleHint);
+      const start=actions.project?.(s.p[s.user]),end=actions.project?.(lane.b);
+      const angle=start?Math.atan2(end.x-start.x,start.y-end.y):Math.atan2(dx,-dy);
+      btn.querySelector('path').setAttribute('transform','rotate('+angle*180/Math.PI+' 18 18)');
+      const direction=lane.direction.replace(/^./,c=>c.toUpperCase());
+      text(btn.querySelector('span'),direction);
+      btn.classList.toggle('diagonal',!!(dx&&dy));
+      update(btn,'Dribble '+direction+', '+label,choices.enabled,lane===best&&choices.dribbleHint);
     });
   }
   function detail(btn,word){
@@ -215,7 +258,7 @@ window.createStepPad = function(match, actions) {
     showMeter(s);
     // Do not change the action layout while the players are moving.
     if(!buttons.hidden&&(!s.motion||!buttons.dataset.count)){
-      showLanes(choices);
+      showLanes(s,choices);
       command(primary, choices.primary, enabled, primaryHint);
       command(secondary, choices.secondary, enabled, secondaryHint);
       command(centre, choices.centre, enabled, choices.centreHint);
@@ -227,6 +270,7 @@ window.createStepPad = function(match, actions) {
       detail(primary,choices.shotWidth?'Tap to aim':'');
       const pass=choices.secondary==='Pass';
       secondary.classList.toggle('covered',pass&&s.passTarget<0);
+      secondary.classList.toggle('receiver',pass&&s.passTarget>=0);
       const label=pass?(s.passTarget>=0?'to '+s.names[s.passTarget]:'Covered'):'';
       detail(secondary,label);
       if(pass)secondary.setAttribute('aria-label',secondary.getAttribute('aria-label')+' '+label);

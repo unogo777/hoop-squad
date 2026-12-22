@@ -179,50 +179,83 @@ window.createArena = function(canvas,park,targets,choose) {
   }
   function playerHeight(y){
     const h0=full?(live?Math.min(h*.14,w*.09):Math.min(h*.157,w*.113)):Math.min(h*.211,w*.176);
-    return h0*(.924+y*.152);
+    return h0*(.924+y*.152)*(steps?(full?.91:.94):1);
   }
-  function points(p,motion=null,k=0){
-    const pts=p.map(({x,y})=>({...project(x,y),h:playerHeight(y)}));
-    const order=(frame,i,j)=>Math.sign(project(frame[i].x,frame[i].y).x-project(frame[j].x,frame[j].y).x)||1;
-    // Bodies have width in the drawing. Allow a little room when their
-    // projected silhouettes coincide, especially for the two trailing guards.
-    const crowded=full&&steps;
-    for(let pass=0;pass<(crowded?2:1);pass++){
-      for(let i=0;i<pts.length;i++)for(let j=0;j<i;j++){
-        const a=pts[i],b=pts[j],size=(a.h+b.h)*.5;
-        const depth=clamp(((steps?1.45:.98)-Math.abs(a.y-b.y)/size)*(steps?3.4:2));
-        const gap=a.x-b.x;
-        if(!depth||Math.abs(gap)>=size*.69)continue;
-        // If two players line up vertically, show both faces. Blend sides
-        // during a step so runners don't flip places in one frame.
-        let side=Math.tanh(gap/(size*.13));
-        if(steps){
-          side=motion?.to?mix(order(motion.from,i,j),order(motion.to,i,j),k*k*(3-2*k)):order(p,i,j);
-        }
-        const offset=depth*(.69*size-Math.abs(gap))*.5*side;
-        a.x+=offset;b.x-=offset;
+  // On a flat screen a back row of players can disappear behind the front
+  // row. Space the drawings in two dimensions while preserving the actual
+  // positions used by the rules. Keep the ball handler on the dribble path.
+  function teamPoints(p,owner,receiver){
+    const spots=p.map(({x,y})=>({...project(x,y),h:playerHeight(y)}));
+    const bounds=spots.map((a,i)=>{
+      const {x,y}=p[i],fixed=i===owner||x<=0||x>=1||y<=0||y>=1;
+      if(fixed)return {l:a.x,r:a.x,t:a.y,b:a.y};
+      const near=project(.012,y).x,far=project(.988,y).x;
+      const range=a.h*(full?.76:.56);
+      let l=Math.max(near,a.x-range),r=Math.min(far,a.x+range);
+      // Keep the two halves distinct and keep off-ball players on
+      // the same side of the key and arc as their actual feet.
+      const cut=t=>{
+        if(t<0||t>1)return;
+        const edge=project(t,y).x;
+        if(a.x<edge)r=Math.min(r,edge-1);else l=Math.max(l,edge+1);
+      };
+      if(full)cut(.5);
+      const length=full?28:11,lateral=Math.abs(y-.5)*15;
+      const limit=metres=>{cut(1-metres/length);if(full)cut(metres/length)};
+      if(lateral<2.55)limit(5.8);
+      if(lateral<=6.6)limit(1.575+Math.sqrt(6.75**2-lateral**2));
+      const rise=a.h*(full?.70:.51);
+      return {l:Math.min(l,a.x),r:Math.max(r,a.x),
+        t:Math.min(a.y,Math.max(top+3,a.y-rise)),b:Math.max(a.y,Math.min(bottom-3,a.y+rise))};
+    });
+    for(let pass=0;pass<11;pass++){
+      let moved=false;
+      for(let i=1;i<spots.length;i++)for(let j=0;j<i;j++){
+        const a=spots[i],b=spots[j],ah=bounds[i],bh=bounds[j],size=(a.h+b.h)*.5;
+        const x=a.x-b.x,y=a.y-b.y;
+        // Finish by freeing faces in the few groups too tight to fit
+        // every full-height player and label side by side.
+        const ring=pass>=7&&Math.abs(x)<size*.38&&(i===receiver&&y<0||j===receiver&&y>0);
+        const width=pass<7?.78:.55,height=pass<7?1.53:ring?1.25:pass<9?1.13:.63;
+        if(Math.abs(x)>=width*size||Math.abs(y)>=height*size)continue;
+        const sx=x>=0?1:-1,sy=y>=0?1:-1;
+        const dx=size*width-Math.abs(x),dy=size*height-Math.abs(y);
+        const xa=sx>0?ah.r-a.x:a.x-ah.l,xb=sx>0?b.x-bh.l:bh.r-b.x;
+        const ya=sy>0?ah.b-a.y:a.y-ah.t,yb=sy>0?b.y-bh.t:bh.b-b.y;
+        // Use the shorter available escape, splitting the displacement
+        // between players when a sideline or the handler limits one side.
+        const vertical=ring&&ya+yb>=dy||dy+Math.max(0,dy-ya-yb)*2<dx+Math.max(0,dx-xa-xb)*2;
+        const gap=vertical?dy:dx,ma=vertical?ya:xa,mb=vertical?yb:xb;
+        if(Math.min(gap,ma+mb)<.2)continue;
+        const da=Math.min(ma,Math.max(gap*.5,gap-mb))*.88,db=Math.min(mb,Math.max(gap*.5,gap-ma))*.88;
+        if(vertical){a.y+=sy*da;b.y-=sy*db}
+        else{a.x+=sx*da;b.x-=sx*db}
+        moved=true;
       }
+      if(!moved)break;
     }
+    return spots;
+  }
+  function points(p,motion=null,k=0,owner=-1,receiver=-1){
     if(steps){
-      // Silhouette spacing cannot move a shot across the arc or a foot
-      // across a boundary, the centre line or the free-throw line.
-      for(let i=0;i<p.length;i++){
-        const {x,y}=p[i],a=pts[i],at=project(x,y).x;
-        if(x<=0||x>=1||y<=0||y>=1){a.x=at;continue}
-        if(full)a.x=Math.max(at-a.h*.34,Math.min(at+a.h*.34,a.x));
-        const cut=t=>{
-          if(t<0||t>1)return;
-          const edge=project(t,y).x;
-          if((at-edge)*(a.x-edge)<=0)a.x=full?mix(edge,at,.15):at;
-        };
-        cut(.012);cut(.988);
-        if(full)cut(.5);
-        const length=full?28:11,lateral=Math.abs(y-.5)*15;
-        const limit=metres=>{cut(1-metres/length);if(full)cut(metres/length)};
-        if(lateral<2.55)limit(5.8);
-        if(lateral<=6.6)limit(1.575+Math.sqrt(6.75**2-lateral**2));
-        if(lateral<=1.3)limit(1.575+Math.sqrt(1.3**2-lateral**2));
-      }
+      if(!motion?.to)return teamPoints(p,owner,receiver);
+      // Interpolate the offsets, so labels and players glide together when
+      // two runners exchange sides or the pass changes hands.
+      const end=motion.receiver>=0?motion.receiver:owner;
+      const first=teamPoints(motion.from,owner,receiver),last=teamPoints(motion.to,end);
+      const t=k*k*(3-2*k);
+      return p.map(({x,y},i)=>{
+        const a=project(x,y),b=project(motion.from[i].x,motion.from[i].y),d=project(motion.to[i].x,motion.to[i].y);
+        return {x:a.x+mix(first[i].x-b.x,last[i].x-d.x,t),y:a.y+mix(first[i].y-b.y,last[i].y-d.y,t),h:playerHeight(y)};
+      });
+    }
+    const pts=p.map(({x,y})=>({...project(x,y),h:playerHeight(y)}));
+    for(let i=0;i<pts.length;i++)for(let j=0;j<i;j++){
+      const a=pts[i],b=pts[j],size=(a.h+b.h)*.5;
+      const depth=clamp((.98-Math.abs(a.y-b.y)/size)*2),gap=a.x-b.x;
+      if(!depth||Math.abs(gap)>=size*.69)continue;
+      const offset=depth*(.69*size-Math.abs(gap))*.5*Math.tanh(gap/(size*.13));
+      a.x+=offset;b.x-=offset;
     }
     return pts;
   }
@@ -526,7 +559,7 @@ window.createArena = function(canvas,park,targets,choose) {
     if(!rect.width||!rect.height||clientX<rect.left||clientX>rect.right||clientY<rect.top||clientY>rect.bottom)return -1;
     const x=(clientX-rect.left)*w/rect.width,y=(clientY-rect.top)*h/rect.height;
     const n=players.length/2;
-    let best=Infinity,index=-1;
+    let best=Infinity,index=-1,ring=-1;
     // A red shirt in front of White must not trigger a pass to the player
     // behind it. A tap directly on a name always belongs to that player.
     for(let i=0;i<(opponent?players.length:n);i++){
@@ -534,10 +567,14 @@ window.createArena = function(canvas,park,targets,choose) {
       const tag=a.caption,u=a.indicator;
       if(u?.text==='YOU'&&x>=u.left&&x<=u.right&&y>=u.top&&y<=u.bottom)return -1;
       if(tag&&x>=tag.left&&x<=tag.right&&y>=tag.top&&y<=tag.bottom)return (i>=n)===opponent?i:-1;
+      if(a.receiver&&Math.hypot((x-a.x)/.51,(y-a.y-.017*a.h)/.18)<=a.h)ring=i;
       const ax=Math.abs(x-a.x)/rx,ay=Math.abs(y-a.y+a.h*.46)/ry;
       const score=(x-a.x)**2+(y-a.y+a.h*.46)**2;
       if(ax<=1&&ay<=1&&ax*ax+ay*ay<1.52&&score<best){best=score;index=i}
     }
+    // Let a child tap the highlighted floor ring. A shirt or face in
+    // front still takes precedence over the hidden portion of a ring.
+    if(ring>=0&&(index<0||best>(players[index].h*.32)**2))index=ring;
     return opponent&&index<n?-1:index;
   }
   const hitKid=(x,y)=>hitPlayer(x,y,false);
@@ -780,8 +817,8 @@ window.createArena = function(canvas,park,targets,choose) {
     const x=a.x,tip=head-1,base=tip-size*.45,y=base-height;
     const compact=blocks.some(b=>x+width/2>b.left&&x-width/2<b.right&&
       y-3<b.bottom&&base>b.top);
-    const top=compact?tip-size*.78:base-size*.18;
-    const r=size*(compact?.65:.46);
+    const top=compact?tip-size*.84:base-size*.18;
+    const r=size*(compact?.78:.46);
     c.beginPath();c.moveTo(x-r,top);c.lineTo(x,tip);c.lineTo(x+r,top);
     if(compact)c.closePath();
     c.lineWidth=Math.max(2,unit*2.5);c.strokeStyle=ink;c.fillStyle=gold;c.stroke();c.fill();
@@ -799,7 +836,11 @@ window.createArena = function(canvas,park,targets,choose) {
       left:a.x-a.h*.195,right:a.x+a.h*.195,top:head(i)+a.h*.063,bottom:head(i)+a.h*.48,
       inset:a.h*.055
     }));
-    for(const a of p)blocks.push({left:a.x-a.h*.105,right:a.x+a.h*.105,top:a.y-a.h*.555,bottom:a.y-a.h*.412,inset:a.h*.065});
+    for(const a of p)blocks.push({left:a.x-a.h*.173,right:a.x+a.h*.173,top:a.y-a.h*.58,bottom:a.y-a.h*.265,inset:a.h*.038});
+    // Leave the green ring and the feet of the controlled player tappable.
+    for(const a of p)if(a.receiver||a===p[s.user]){
+      blocks.push({left:a.x-a.h*.28,right:a.x+a.h*.28,top:a.y-a.h*.1,bottom:a.y+a.h*.08});
+    }
     if(guide)blocks.push({left:guide.x-guide.r,right:guide.x+guide.r,top:guide.y-guide.r,bottom:guide.y+guide.r});
     if(carrier>=0){
       const hand=hands[carrier],r=p[carrier].h*.145;
@@ -914,7 +955,65 @@ window.createArena = function(canvas,park,targets,choose) {
       ellipse(rim.x,rim.y,rim.r*1.14,rim.r*.34,null,cream,size);
     }
   }
-  function drawLive(s){
+  // Outline the actual pose so a hand, head or jersey still identifies
+  // a player when somebody else's feet or name cover the floor ring.
+  const figure=document.createElement('canvas'),mask=document.createElement('canvas');
+  function drawFeatured(kid,color){
+    if(!color&&c.globalAlpha===1)return drawKid(c,kid);
+    const size=Math.ceil(playerHeight(1.05)*d*1.94);
+    if(figure.width!==size)figure.width=figure.height=mask.width=mask.height=size;
+    const g=figure.getContext('2d'),m=mask.getContext('2d');
+    const side=size/d,x=Math.round(kid.x*d-size*.5)/d,y=Math.round(kid.y*d-size*.775)/d;
+    g.setTransform(d,0,0,d,-x*d,-y*d);g.clearRect(x,y,side,side);
+    g.lineJoin=g.lineCap='round';
+    const hand=drawKid(g,kid);
+    if(!color){
+      c.drawImage(figure,x,y,side,side);
+      return hand;
+    }
+    m.clearRect(0,0,size,size);
+    m.drawImage(figure,0,0);
+    m.globalCompositeOperation='source-in';
+    m.fillStyle=color;m.fillRect(0,0,size,size);
+    m.globalCompositeOperation='source-over';
+    const width=Math.max(2.3,Math.min(5,kid.h*.038));
+    for(let i=0;i<8;i++){
+      const angle=i*Math.PI*.25;
+      c.drawImage(mask,x+width*Math.cos(angle),y+width*Math.sin(angle),side,side);
+    }
+    c.drawImage(figure,x,y,side,side);
+    return hand;
+  }
+  // A held button or Hint reveals just one path. The arrow tip lands at
+  // the actual end of the bounce, including one shortened by a defender.
+  function showRoute(s,p,preview){
+    if(!preview||s.motion||s.red||s.user!==s.owner)return;
+    const pass=preview.pass,a=p[s.user];
+    const b=pass?p[s.passTarget]:project(preview.b.x,preview.b.y);
+    if(!b)return;
+    const r=Math.max(10,Math.min(a.h*.14,18*unit));
+    const length=Math.hypot(b.x-a.x,b.y-a.y);
+    c.save();
+    c.translate(a.x,a.y);c.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+    const span=pass?length-b.h*.28:length-r;
+    if(span>r){
+      c.setLineDash([r*.12,r*.68]);
+      const path=[[r*.55,0],[span,0]];
+      line(path,ink,r*.48);line(path,pass?mint:gold,r*.28);
+      c.setLineDash([]);
+    }
+    if(!pass){
+      const width=Math.min(r,length*.5);
+      c.translate(length,0);
+      c.beginPath();c.moveTo(0,0);c.lineTo(-width*1.33,-width);
+      c.lineTo(-width*1.06,0);c.lineTo(-width*1.33,width);c.closePath();
+      c.lineWidth=Math.max(2.5,r*.26);c.strokeStyle=ink;c.fillStyle=gold;
+      c.fill();c.stroke();
+    }
+    c.restore();
+    if(!pass)return {x:b.x,y:b.y,r};
+  }
+  function drawLive(s,preview){
     const right=!full||(steps?s.right??!s.red:!s.red);
     const rim=baseRims[right?baseRims.length-1:0];
     const k=s.motion?clamp(s.age/s.motion.duration):0;
@@ -924,7 +1023,7 @@ window.createArena = function(canvas,park,targets,choose) {
     const court=opening?s.p.map((_,i)=>({
       x:i<s.n?.255-(i%3===1?.122:0):.745+(i%3===1?.122:0),y:.16+(i%3)*.34
     })):s.p;
-    const p=points(court,s.motion,k),scored=s.phase==='basket';
+    const p=points(court,s.motion,k,s.owner,s.passTarget),scored=s.phase==='basket';
     if(scored)scoringSpace(p,k);
     const order=p.map((_,i)=>i).sort((a,b)=>p[a].y-p[b].y);
     players=p;
@@ -938,7 +1037,7 @@ window.createArena = function(canvas,park,targets,choose) {
     const guide=spot&&guideSpot(s,p,spot);
     const screen=!s.red&&s.owner===s.user&&s.phase==='play'?s.screener:-1;
     const blue='#69caff';
-    const free=i=>i!==s.user&&i!==screen&&(i===s.hintKid||i===s.outlet||steps&&i===s.passTarget)&&!s.red&&
+    const free=i=>i!==s.user&&i!==screen&&(steps&&!s.locked?i===s.passTarget:i===s.hintKid||i===s.outlet)&&!s.red&&
       !s.motion&&['play','ready','inbound'].includes(s.phase);
     const carrying=['ready','play','aim'].includes(s.phase)||
       steps&&(s.phase==='inbound'||s.phase==='free')||
@@ -981,11 +1080,15 @@ window.createArena = function(canvas,park,targets,choose) {
     for(const i of order){
       roles[i]=livePose(s,p,i,k,rim);
       if(i===screen)roles[i]={pose:'screen',face:s.right===false?1:-1};
-      if(i===s.outlet&&free(i)&&s.owner===s.user){
+      p[i].receiver=free(i);
+      if(p[i].receiver&&s.owner===s.user&&(i===s.outlet||steps&&!s.locked)){
         roles[i]={pose:'call',face:p[i].x<p[s.owner].x?1:-1,still:roles[i].pose!=='run'};
       }
       const id=s.kits?.[i]??ids[i<s.n?i:i-s.n+5];
-      hands[i]=drawKid(c,{...p[i],id,number:s.numbers?.[i],t:s.t,reduced,...roles[i]});
+      const outline=steps&&!opening&&!scored&&(i===s.user?gold:free(i)?mint:null);
+      if(preview&&i!==s.user&&!(preview.pass&&p[i].receiver))c.globalAlpha=.54;
+      hands[i]=drawFeatured({...p[i],id,number:s.numbers?.[i],t:s.t,reduced,...roles[i]},outline);
+      c.globalAlpha=1;
     }
     if(opening){
       playerLabels(s,p,order,hands,roles,-1,-1,-1,()=>false,null);
@@ -1017,14 +1120,15 @@ window.createArena = function(canvas,park,targets,choose) {
       if(s.phase==='shot'&&k>.94||scored&&k<.285)paintRim(c,rim,dip,true);
     }
     if(!steps)paintBall();
-    playerLabels(s,p,order,hands,roles,carrier,assignment,screen,free,guide);
+    const target=showRoute(s,p,preview);
+    playerLabels(s,p,order,hands,roles,carrier,assignment,screen,free,guide||target);
     if(steps)paintBall();
     if(s.phase==='loose')looseBall(s);
   }
-  function draw(s){
+  function draw(s,preview){
     if(!w||w!==canvas.clientWidth||h!==canvas.clientHeight||full!==s.full||live!==(s.live===true)||steps!==(s.live===true&&!!s.steps)||(!imagesReady&&park.naturalWidth))resize(s);
     if(!w||!h)return;
-    if(live)return drawLive(s);
+    if(live)return drawLive(s,preview);
     // The camera follows the break from end to end. Show the whole floor on
     // changes of possession, then bring the five matchups closer for touch.
     const focus=full?(s.camera??(s.red?-1:1)):0;
