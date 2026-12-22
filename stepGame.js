@@ -133,6 +133,9 @@ window.createStepGame=function(n,player,saved,play,random,short){
     s.guardHeld=phase==='play'&&s.red&&['play','pass'].includes(s.phase)&&
       ['Guard','Help','Deny','Close'].includes(s.cover);
     s.phase=phase;s.motion=null;s.age=0;s.banner='';s.v=all.map(zero);
+    // Decide once how quickly a teammate will read a possible pass.
+    // Looking at different defensive buttons can never reroll the play.
+    s.passRead=phase==='play'&&s.red&&!s.locked?random():null;
     s.guard=false;s.cover='';s.callTime=0;s.ask=0;s.mark=-1;s.contested=false;
     clearHint();
     if(mode)say(mode,message);
@@ -1307,7 +1310,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
     }
     // A defender also has to read the release in time. Short, quick
     // passes rarely leave enough warning to leave their own matchup.
-    if(!best||random()>clamp((length-4)*.048+pressure().level*.15,.1,.57))return;
+    if(!best||(s.passRead??random())>clamp((length-4)*.048+pressure().level*.15,.1,.57))return;
     const {j,cross,time}=best;
     next[j]=clip(step(p[j],cross,Math.min(1.45,2.9*time)));
   }
@@ -1813,6 +1816,32 @@ window.createStepGame=function(n,player,saved,play,random,short){
       secondaryHint:s.suggestion==='secondary'||!!(simple&&help()&&aim),centreHint:s.suggestion==='centre',
       dribbleHint:!!(dribble&&(aim||s.suggestion==='dribble'))};
   }
+  // Resolve one decision on a private copy. This uses the same cuts,
+  // screens, contacts and shot footwork as choose(), without advancing
+  // the match, rolling a steal or revealing a shot result.
+  function defencePreview(action){
+    if(!s.red||s.motion||s.phase!=='play'&&s.phase!=='inbound'||
+       !['primary','secondary','centre'].includes(action))return null;
+    const job=choices()[action];
+    if(!job)return null;
+    const opponent=job==='Steal'||job==='Help'?s.owner:s.assignment;
+    const route={job,opponent,assignment:s.assignment,b:copy(p[id])};
+    // A reach is made from the current stance. Winning or losing the
+    // ball depends on the actual attempt, not on holding the button.
+    if(job==='Steal')return route;
+    const trial=typeof structuredClone==='function'?structuredClone(s):JSON.parse(JSON.stringify(s));
+    const game=window.createStepGame(n,player,trial,null,()=>1,short);
+    game.choose(action);
+    const motion=trial.motion;
+    if(motion){
+      route.b=motion.to[id];
+      route.positions=motion.to;
+      route.carrier=motion.receiver>=0?motion.receiver:s.owner;
+      route.follow=job==='Deny'&&dist(p[opponent],motion.to[opponent])>1&&
+        !covered(opponent,route.b);
+    }
+    return route;
+  }
   function switchDefender(i){
     if(s.locked||!s.red||i===id||!white.includes(i)||
        !['play','checkReady','inbound','free'].includes(s.phase))return;
@@ -1931,6 +1960,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
       team(!s.red);afterBasket();
     }
   }
+  if(saved&&s.red&&!s.locked&&s.phase==='play'&&!s.motion)s.passRead??=random();
   if(saved&&s.red&&s.phase==='play'&&!s.motion&&s.showLane===undefined){
     // Revalidate an older save's highlighted button against today's play.
     clearHint();if(!s.clearing)guardAdvice(true);
@@ -1950,5 +1980,5 @@ window.createStepGame=function(n,player,saved,play,random,short){
       s.suggestion='secondary';advise();
     }else if(!runAhead()&&giveRoom()&&s.suggestion!=='centre')spaceTip();
   }
-  return {state:s,choose,choices,advance,hint:coach,period,clockLabel,setAdvanced,setTiming:enabled=>{timed=enabled}};
+  return {state:s,choose,choices,defencePreview,advance,hint:coach,period,clockLabel,setAdvanced,setTiming:enabled=>{timed=enabled}};
 };

@@ -21,6 +21,24 @@
 #stepPad button:focus-visible{outline:3px solid #fff;outline-offset:2px;z-index:2}
 
 /* The shot clock lives next to the current instruction. The main clock is in the score strip. */
+/* Swap the coach card in place. A long name must not move an action
+   under the child's finger while the preview is on screen. */
+#stepCoach{position:relative}
+#defenceLook{
+  position:absolute;inset:0;border-radius:1em;display:grid;align-content:center;
+  grid-template-columns:auto minmax(0,1fr);gap:.22em .46em;align-items:center;
+  background:linear-gradient(145deg,#233889,#131a52);padding:.34em .69em;
+  box-shadow:inset 0 0 0 .13em #68ddff;line-height:1.12;
+}
+#defenceLook svg{width:2.85em;height:2.35em;grid-row:1/3;color:#13163e}
+#defenceLook strong{font:1.29em/1.05 Lilita,sans-serif;color:#8cefff}
+#defenceLook span{font-size:.94em}
+#stepButtons button.defence{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#stepButtons:has(.looking) button.defence:not(.looking) small{display:none}
+#stepButtons button.defence small{font-size:min(.46em,1.65vw)}
+#stepButtons button.defence:is(.looking,.suggested) svg{max-height:34%}
+#stepButtons:has(.defence.looking) button.defence:not(.looking){opacity:.66}
+#stepButtons button.defence.looking{outline:4px solid #8cefff;outline-offset:1px}
 #stepCoach{
   display:grid;align-items:center;grid-template-columns:auto 1fr auto;
   column-gap:.64em;row-gap:.32em;width:100%;min-height:min(15.6vh,182px);

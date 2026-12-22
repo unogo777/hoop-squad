@@ -7,10 +7,11 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
   // Keep the old team save keys. Solo and real-time saves are left alone.
   const storage=(n,short)=>'hoop-steps-v1-'+n+'--1'+(short?'-short':'');
   const lengthKey=n=>'hoop-team-length-v1-'+n;
-  let preview=null;
+  let preview=null,held=null;
   const stepPad=createStepPad(match,{
     project:q=>view.project(q.x,q.y),
-    preview:route=>{preview=route},
+    preview:route=>{held=route},
+    defencePreview:key=>active()&&game.defencePreview(key),
     read:()=>$('read').click(),dribble:(x,y)=>decide('dribble',x,y),
     primary:()=>decide('primary'),secondary:()=>decide('secondary'),centre:()=>decide('centre')
   });
@@ -44,7 +45,7 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
     try{localStorage.setItem(key,memory[key])}catch{}
   }
   function stop(){
-    preview=null;
+    preview=held=null;
     if(!s)return;
     save();cancelAnimationFrame(raf);s=null;game=null;
     match.classList.remove('live','duel','stepping');
@@ -88,7 +89,7 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
     if(s.banner)text(banner,s.banner);
     $('showHint').disabled=!!s.motion;
     $('playbook').disabled=s.phase==='end';
-    stepPad.show(s,game.choices());view.draw(s,preview);
+    stepPad.show(s,game.choices());view.draw(s,held||preview);
     if(!s.motion&&lastTip!==s.message){lastTip=s.message;speak(s.message)}
   }
   function active(){return !!s&&!$('popup').open&&s.phase!=='end'}
@@ -106,7 +107,7 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
         save();
       }else{
         if(s.aim)stepPad.sweep(s.aim);
-        view.draw(s,preview);
+        view.draw(s,held||preview);
       }
     }
     raf=requestAnimationFrame(tick);
@@ -115,7 +116,7 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
     if(!active()||s.motion)return;
     // A quick double tap on Shoot should leave time to see the meter.
     if(s.aim&&s.age<.15&&Math.abs(s.aim.value-.5)>s.aim.width/2)return;
-    preview=null;
+    preview=held=null;
     game.choose(action,x,y);draw();
     if(s.phase==='end'){cancelAnimationFrame(raf);finish();return}
     save();
@@ -139,7 +140,8 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
     if(!active()||s.motion)return;
     game.hint();
     const choices=game.choices();
-    preview=choices.dribbleHint?choices.lanes[0]:choices.secondaryHint&&s.passTarget>=0?{pass:true}:null;
+    preview=s.red?game.defencePreview(s.suggestion):
+      choices.dribbleHint?choices.lanes[0]:choices.secondaryHint&&s.passTarget>=0?{pass:true}:null;
     lastTip=s.message;draw();read();
   }
   function book(){if(active()){save();showRulebook(ui,s.n,resume)}}
@@ -183,7 +185,7 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
     if(!active())return;
     save();
     const n=s.n;
-    preview=null;
+    preview=held=null;
     dialog('Time out',para(n+'v'+n+' · White '+s.us+' · Red '+s.them)+stats()+
       '<p class="fine">'+(s.short?'Short':'Full')+' · '+game.period()+' · '+game.clockLabel()+' · Fouls '+s.teamFouls.join(' – ')+
         (s.full?' · Next turn '+(s.ap===null?'?':s.ap?'Red':'White'):'')+'</p>'+
@@ -199,7 +201,7 @@ window.createLiveMatches=function(ui,view,practice,awardFor,bookItems){
       para('<b>Dribble.</b> Tap an arrow for one bounce. Hold to see the path. Slide off to cancel.')+
       para('<b>Pass</b> to the green teammate or tap a white shirt. If Red can steal, tap the same teammate again to risk it.')+
       para('<b>Tap Shoot or Layup</b> to start the bar. When the line reaches green, tap the bar or court. Close, open shots give you more green.')+
-      para('<b>Defend.</b> Tap a white shirt to switch. Stay close. When Red shoots, tap in green to put your hands up.')+
+      para('<b>Defend.</b> Tap a white shirt to switch. Hold a button to see where to go and who to guard. Slide off to cancel. Tap in green for hands up.')+
       row(btn('liveVoice','Voice '+(ui.voice()?'on':'off'))+btn('liveBack','Got it!','primary')),back);
     button('liveBack',back);button('liveVoice',()=>{ui.toggleVoice();help()});
   }

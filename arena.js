@@ -5,7 +5,7 @@ window.createArena = function(canvas,park,targets,choose) {
   const c=canvas.getContext('2d',{alpha:false});
   const bg=document.createElement('canvas'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ink='#121339',cream='#fffada',gold='#ffdf21',mint='#56ffc9';
-  const white='#fff',coral='#ff847b',redPlate='#a81638';
+  const white='#fff',coral='#ff847b',redPlate='#a81638',ice='#82efff';
   const ids=hoopRoster.whiteKits.concat([3,4,7,8,9]);
   const mix=(x,y,k)=>x+(y-x)*k,clamp=x=>Math.max(0,Math.min(1,x));
   let w,h,d,top,bottom,unit,full,rims,baseRims,options,imagesReady=false;
@@ -984,10 +984,64 @@ window.createArena = function(canvas,park,targets,choose) {
     c.drawImage(figure,x,y,side,side);
     return hand;
   }
-  // A held button or Hint reveals just one path. The arrow tip lands at
-  // the actual end of the bounce, including one shortened by a defender.
+  // The same spacing rules place a defender in the preview and at the
+  // end of the animation. A cyan trail explains a runner cutting away
+  // from an attempted denial. Only the gold route is the child's move.
+  function defenceRoute(s,p,preview){
+    const a=p[s.user];
+    const end=preview.positions?teamPoints(preview.positions,preview.carrier):p;
+    const b=end[s.user],r=Math.max(12,Math.min(a.h*.17,21*unit));
+    const length=Math.hypot(b.x-a.x,b.y-a.y);
+    const stays=length<r;
+    if(preview.follow){
+      const start=p[preview.opponent],finish=end[preview.opponent];
+      const gap=Math.hypot(finish.x-start.x,finish.y-start.y);
+      if(gap>2*r){
+        c.save();
+        c.translate(start.x,start.y);
+        c.rotate(Math.atan2(finish.y-start.y,finish.x-start.x));
+        const run=[[r*.7,0],[gap-r*.6,0]];
+        c.setLineDash([r*.3,r*.45]);
+        line(run,ink,r*.36);line(run,ice,r*.19);
+        c.restore();
+        ellipse(finish.x,finish.y,r,r*.45,null,ink,r*.36);
+        ellipse(finish.x,finish.y,r,r*.45,null,ice,r*.19);
+      }
+    }
+    c.save();
+    c.translate(b.x,b.y);
+    if(!stays){
+      c.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+      if(length>r*1.65){
+        const path=[[-length+r*.45,0],[-r*.95,0]];
+        c.setLineDash([r*.12,r*.63]);
+        line(path,ink,r*.49);line(path,gold,r*.29);
+        c.setLineDash([]);
+      }
+    }
+    // The dark backing keeps even a short slide visible over the jersey.
+    ellipse(0,0,r,r,ink,ink,r*.33);
+    ellipse(0,0,r,r,null,gold,r*.17);
+    if(stays){
+      // Two planted sneakers indicate a reach or holding position.
+      c.fillStyle=gold;
+      for(const side of [-1,1]){
+        ellipse(side*r*.31,-r*.14,r*.202,r*.42,gold);
+        ellipse(side*r*.31,r*.46,r*.175,r*.14,gold);
+      }
+    }else{
+      c.scale(r,r);
+      c.beginPath();c.moveTo(.72,0);c.lineTo(-.06,-.66);c.lineTo(-.06,-.27);
+      c.lineTo(-.63,-.27);c.lineTo(-.63,.27);c.lineTo(-.06,.27);
+      c.lineTo(-.06,.66);c.closePath();c.fillStyle=gold;c.fill();
+    }
+    c.restore();
+    return {x:b.x,y:b.y,r};
+  }
   function showRoute(s,p,preview){
-    if(!preview||s.motion||s.red||s.user!==s.owner)return;
+    if(!preview||s.motion)return;
+    if(s.red)return preview.job?defenceRoute(s,p,preview):null;
+    if(s.user!==s.owner||preview.job)return;
     const pass=preview.pass,a=p[s.user];
     const b=pass?p[s.passTarget]:project(preview.b.x,preview.b.y);
     if(!b)return;
@@ -1032,8 +1086,9 @@ window.createArena = function(canvas,park,targets,choose) {
     for(const r of baseRims){paintRim(c,r,r===rim?dip:0,false);paintRim(c,r,0,true)}
     if(scored)celebrate(rim,k);
     const defending=steps&&s.red&&!s.motion&&s.phase==='play';
-    if(defending&&s.showLane===true)passLane(p[s.owner],p[s.assignment]);
-    const spot=steps?defending&&s.guardGuide:s.guide;
+    const cover=s.red&&!s.motion&&preview?.job?preview:null;
+    if(defending&&(cover?cover.job==='Deny'&&!cover.follow:s.showLane===true))passLane(p[s.owner],p[s.assignment]);
+    const spot=steps?defending&&!cover&&s.guardGuide:s.guide;
     const guide=spot&&guideSpot(s,p,spot);
     const screen=!s.red&&s.owner===s.user&&s.phase==='play'?s.screener:-1;
     const blue='#69caff';
@@ -1044,6 +1099,7 @@ window.createArena = function(canvas,park,targets,choose) {
       s.phase==='pass'&&k<(s.motion.release??.19)||s.phase==='shot'&&k<(s.motion.release??.3245);
     const carrier=carrying?s.owner:steps&&checkPlay(s)&&k<.22?s.checker:-1;
     const aiming=steps&&s.phase==='aim'&&s.red;
+    // The shield stays with the assignment even when helping on the ball.
     const assignment=aiming?s.owner:!scored&&s.red&&!(steps&&(tipPlay(s)||coinPlay(s)))?s.assignment:-1;
     const open=callOpen(s)&&s.locked&&!s.red&&!s.motion&&s.user!==s.owner&&['ready','play'].includes(s.phase);
     const hands=[],roles=[];
@@ -1064,9 +1120,9 @@ window.createArena = function(canvas,park,targets,choose) {
         ellipse(x,base,xGlow,yGlow,null,ink,width*1.5);
         ellipse(x,base,xGlow,yGlow,null,mint,width);
       }
-      if(i===assignment||i===screen||aiming&&i===s.mark){
+      if(i===assignment||i===cover?.opponent||i===screen||aiming&&i===s.mark){
         ellipse(x,base,rx+width*1.2,ry+width*1.2,null,ink,width*1.78);
-        ellipse(x,base,rx+width*1.2,ry+width*1.2,null,i===screen?blue:aiming&&i===s.mark?mint:gold,width);
+        ellipse(x,base,rx+width*1.2,ry+width*1.2,null,i===cover?.opponent?ice:i===screen?blue:aiming&&i===s.mark?mint:gold,width);
       }
       ellipse(x,base,rx,ry,me?'#ffdf214f':'#181d673d',ink,width+Math.max(2,unit*3));
       ellipse(x,base,rx,ry,null,tone,width);
@@ -1085,8 +1141,9 @@ window.createArena = function(canvas,park,targets,choose) {
         roles[i]={pose:'call',face:p[i].x<p[s.owner].x?1:-1,still:roles[i].pose!=='run'};
       }
       const id=s.kits?.[i]??ids[i<s.n?i:i-s.n+5];
-      const outline=steps&&!opening&&!scored&&(i===s.user?gold:free(i)?mint:null);
-      if(preview&&i!==s.user&&!(preview.pass&&p[i].receiver))c.globalAlpha=.54;
+      const target=i===cover?.opponent;
+      const outline=steps&&!opening&&!scored&&(i===s.user?gold:target?ice:free(i)?mint:null);
+      if(preview&&!target&&i!==s.user&&!(preview.pass&&p[i].receiver))c.globalAlpha=i===assignment?.85:.54;
       hands[i]=drawFeatured({...p[i],id,number:s.numbers?.[i],t:s.t,reduced,...roles[i]},outline);
       c.globalAlpha=1;
     }

@@ -16,6 +16,10 @@ window.createStepPad = function(match, actions) {
         <span>Shot</span><b></b>
       </div>
       <div id="stepMessage" aria-live="polite"></div>
+      <div id="defenceLook" hidden role="status">
+        <svg viewBox="0 0 44 32" aria-hidden="true"></svg>
+        <strong></strong><span></span>
+      </div>
     </div>
     <div id="stepButtons" role="group" aria-label="Choose an action">
       <div id="stepDribble" role="group" aria-label="Choose a dribble direction" hidden>
@@ -169,26 +173,60 @@ window.createStepPad = function(match, actions) {
   });
   // A quick tap still plays immediately. Holding one button reveals only
   // that path. Dragging away before lift-off cancels without spending a turn.
+  const look=get('defenceLook');
+  look.querySelector('svg').innerHTML=art.guard;
+  let frame;
+  function showMatchup(route){
+    look.hidden=!route?.job;
+    if(look.hidden)return;
+    const {job,opponent,assignment,b}=route;
+    const mark=frame.names[opponent],assigned=frame.names[assignment];
+    const here=Math.hypot((frame.p[frame.user].x-b.x)*(frame.full?28:11),(frame.p[frame.user].y-b.y)*15)<.28;
+    const other=opponent!==assignment;
+    const title={
+      'Match up':'Match up with '+mark,Guard:'Guard '+mark,Close:'Close on '+mark,
+      'Box out':'Box out '+mark,Deny:'Deny '+mark,Help:'Help stop '+mark,
+      Steal:'Steal from '+mark,Protect:'Watch '+mark
+    };
+    const tip={
+      'Match up':'Get between '+mark+' and the hoop.',
+      Guard:here?'Stay with '+mark+'. Keep your arms wide.':'Slide in front. Keep your arms wide.',
+      Close:here?'Stay close with your arms wide.':'Move closer with your arms wide.',
+      'Box out':'Keep '+mark+' behind you for the rebound.',
+      Deny:route.follow?'Follow '+mark+' to stop the pass.':'Block the pass to '+mark+'.',
+      Protect:'Protect the hoop. Watch the ball too.',
+      Help:other?'You guard '+assigned+'. Help on the ball.':'Get between the ball and the hoop.',
+      Steal:other?'Reach here. You still guard '+assigned+'.':'Reach from here. You might foul.'
+    };
+    text(look.querySelector('strong'),title[job]);
+    text(look.querySelector('span'),tip[job]);
+  }
+  // Resolve once per press. Re-entering the button shows the same route.
   function previewOnPress(btn,route){
-    let pointer=null,canceled=false;
+    let pointer=null,canceled=false,path=null;
     function inside(e){
       const r=btn.getBoundingClientRect();
       return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
     }
     function show(active){
       btn.classList.toggle('looking',active);
-      actions.preview?.(active?route():null);
+      if(path.job){
+        showMatchup(active?path:null);
+        detail(btn,active?'Slide off to cancel':btn.classList.contains('suggested')?'Hold to see':'');
+      }
+      actions.preview?.(active?path:null);
     }
     btn.addEventListener('pointerdown',e=>{
       if(!e.isPrimary||e.button!==0||btn.disabled)return;
       canceled=false;
-      if(!route())return;
+      path=route();
+      if(!path)return;
       pointer=e.pointerId;
       btn.setPointerCapture(pointer);
       show(true);
     });
     btn.addEventListener('pointermove',e=>{
-      if(e.pointerId===pointer)show(inside(e));
+      if(e.pointerId===pointer&&inside(e)!==btn.classList.contains('looking'))show(inside(e));
     });
     function end(e){
       if(e.pointerId!==pointer)return;
@@ -203,7 +241,10 @@ window.createStepPad = function(match, actions) {
     },true);
   }
   lanes.forEach((btn,i)=>previewOnPress(btn,()=>options[i]));
-  previewOnPress(secondary,()=>secondary.classList.contains('receiver')?{pass:true}:null);
+  for(const [btn,key] of [[primary,'primary'],[secondary,'secondary'],[centre,'centre']]){
+    previewOnPress(btn,()=>btn.classList.contains('defence')?actions.defencePreview?.(key):
+      btn===secondary&&btn.classList.contains('receiver')?{pass:true}:null);
+  }
   function showLanes(s,choices){
     const best=choices.lanes[0];
     // Put left-going choices on the left. For a fan of three drives
@@ -254,6 +295,7 @@ window.createStepPad = function(match, actions) {
     update(button, name, enabled, hint);
   }
   function show(s, choices) {
+    frame=s;
     const {primaryHint,secondaryHint,enabled}=choices;
     showMeter(s);
     // Do not change the action layout while the players are moving.
@@ -274,6 +316,14 @@ window.createStepPad = function(match, actions) {
       const label=pass?(s.passTarget>=0?'to '+s.names[s.passTarget]:'Covered'):'';
       detail(secondary,label);
       if(pass)secondary.setAttribute('aria-label',secondary.getAttribute('aria-label')+' '+label);
+      const defence=s.red&&(s.phase==='play'||s.phase==='inbound');
+      for(const btn of [primary,secondary,centre]){
+        btn.classList.toggle('defence',defence&&!btn.hidden);
+        if(defence&&!btn.hidden){
+          detail(btn,btn.classList.contains('suggested')?'Hold to see':'');
+          btn.setAttribute('aria-label',btn.getAttribute('aria-label')+', hold to preview');
+        }else if(btn===centre)detail(btn,'');
+      }
       buttons.dataset.count=[choices.dribble,choices.primary,choices.secondary,choices.centre].filter(Boolean).length;
     }else{
       for(const key of [...lanes,primary,secondary,centre]){
