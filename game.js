@@ -45,6 +45,48 @@
     setSound(!save.sound);persist();
     if(save.sound){wake();sfx.play('star')}
   });
+  // Keep the court and its dialogs together, even during a match.
+  const screenButton=$('fullscreen'),root=document.documentElement;
+  const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  function syncScreen(){
+    const full=isFull(),label=full?'Exit full screen':'Enter full screen';
+    screenButton.innerHTML=icon(full?'shrink':'expand');
+    screenButton.title=label;
+    screenButton.setAttribute('aria-label',label);
+    screenButton.setAttribute('aria-pressed',full);
+  }
+  function screenHelp(){
+    if(pop.open||isFull())return;
+    const appleTouch=/iPad|iPhone|iPod/.test(navigator.userAgent)||
+      (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+    const message=installed?para('Hoop Squad is already using the whole app window.'):
+      appleTouch?para('In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. Look under <b>More</b> if needed.')+
+        para('Turn on <b>Open as Web App</b> if shown. Tap <b>Add</b>, then open Hoop Squad from your Home Screen.'):
+      para('Full screen is unavailable here. Try opening Hoop Squad directly in your browser.');
+    dialog('Full screen',message+btn('ok','Got it!','primary'),hideDialog);
+    button('ok',hideDialog);
+  }
+  async function toggleScreen(){
+    const leaving=isFull();
+    const change=leaving?document.exitFullscreen||document.webkitExitFullscreen:
+      root.requestFullscreen||root.webkitRequestFullscreen;
+    if(!change){screenHelp();return}
+    try{await change.call(leaving?document:root)}
+    catch{if(!leaving)screenHelp()}
+    syncScreen();
+  }
+  button('fullscreen',toggleScreen);
+  document.addEventListener('fullscreenchange',syncScreen);
+  document.addEventListener('webkitfullscreenchange',syncScreen);
+  document.addEventListener('webkitfullscreenerror',screenHelp);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&isFull()&&!pop.open){
+      e.stopImmediatePropagation();
+      if(!e.repeat)toggleScreen();
+    }
+  },true);
+  syncScreen();
   button('read',()=>{
     if(!save.sound){setSound(true);persist();wake()}
     if(matches.active()){matches.read();return}

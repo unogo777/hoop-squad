@@ -31,7 +31,7 @@ window.createArena = function(canvas,park,targets,choose) {
       unit=Math.min(w/1120,h/625);
       // Keep the player pointer clear of the clock, including the second
       // row used on a portrait iPad. Read the controls only on resize.
-      toolbar=['scoreboard','goal','matchTools','pause','sound'].map(id=>
+      toolbar=['scoreboard','goal','matchTools','pause','sound','fullscreen'].map(id=>
         document.getElementById(id)?.getBoundingClientRect()).filter(b=>b?.height);
       const controls=Math.max(0,...toolbar.map(b=>b.bottom))+6;
       // A steeper view on the full court gives the ten players more floor.
