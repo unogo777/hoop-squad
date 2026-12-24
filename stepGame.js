@@ -1471,17 +1471,22 @@ window.createStepGame=function(n,player,saved,play,random,short){
     }
     if(s.sub){say('Substitution',s.sub);s.sub=null}
   }
-  // Width is a fraction of the entire track. A close, open layup gives a
-  // beginner most of a sweep. A defender or an extra metre costs real space.
-  function windowWidth(d,pressure,free){
-    if(free)return .55;
+  // Width is the green fraction of the track. Speed is seconds per sweep,
+  // kept in the same units as saved games. Each attempt has a steady pace.
+  function shotMeter(d,pressure,free){
+    if(free)return {width:.48,speed:1.8};
+    const range=Math.min(d,8);
     if(s.red){
-      // On defence the reward is reversed. A well-positioned hand and a
-      // shooter further from the basket give White more time to contest.
-      return clamp(.105+pressure*.255+Math.min(d,8)*.018,.15,.51);
+      // A finish at the rim comes up quickly. Being in front of the shooter
+      // gives the defender more time to put a hand up.
+      return {width:Math.max(.15,.09+pressure*.225+range*.015),speed:1.53+range*.04};
     }
-    const open=clamp(.93-.086*d,.14,.86);
-    return Math.max(.105,open*(1-.61*pressure));
+    const open=clamp(.91-.089*d,.14,.82);
+    const width=Math.max(.105,open*(1-.64*pressure));
+    // Pressure rushes the release. Keep at least 220 ms of green on the
+    // hardest shots without a sudden slowdown at a particular width.
+    const speed=Math.max(1.64+range*.025-pressure*.16,.22/width);
+    return {width,speed};
   }
   function shotSetup(next,free,finish){
     // Split the paths at release. A late rebounder can't contest from their
@@ -1493,13 +1498,13 @@ window.createStepGame=function(n,player,saved,play,random,short){
     const point=atRelease[s.owner],d=dist(point,rim());
     const {i,level}=pressure(point,atRelease);
     const contest=free?0:level;
-    return {atRelease,d,i,contest,width:windowWidth(d,contest,free)};
+    return {atRelease,d,i,contest,...shotMeter(d,contest,free)};
   }
   function shoot(next,free=false){
     if(!free&&s.clearing){fault('Clear first','Take the ball outside the arc first.');return}
     const finish=!free&&layupStep();
     if(finish)next[s.owner]=finish;
-    const {atRelease,d,i,contest,width}=shotSetup(next,free,finish);
+    const {atRelease,d,i,contest,width,speed}=shotSetup(next,free,finish);
     const value=free?1:(full?2:1)+Number(beyond(p[s.owner]));
     s.mark=free?-1:i;s.contested=contest>.26;
     const boxing=s.red&&!free&&s.cover==='Box out';
@@ -1507,8 +1512,7 @@ window.createStepGame=function(n,player,saved,play,random,short){
     // Red free throws and completely open baskets have no reachable defender.
     if(timed&&(own()||s.red&&contest>0)){
       s.phase='aim';s.age=0;
-      // Even a long, tightly guarded attempt needs a visible tap window.
-      s.aim={atRelease,next,width,value:0,speed:width<.2?2.3:1.95};
+      s.aim={atRelease,next,width,value:0,speed};
       const tight=contest>.42;
       if(s.red)say('Stop '+s.names[s.owner]+'!','Tap when the line hits green. '+(i===id?'Hands up!':s.names[i]+' can help!'));
       else{
